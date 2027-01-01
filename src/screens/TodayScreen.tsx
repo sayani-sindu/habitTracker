@@ -1,24 +1,30 @@
 import { Smile } from 'lucide-react';
+import { DueHabits } from '../components/DueHabits';
 import { TaskRow, Tick } from '../components/TaskRow';
 import { dropTask, moveTask, restoreDropped } from '../data/tasks';
 import { formatShort, type DateKey } from '../domain/dates';
+import { isDueOn, type DoneDays, type Habit } from '../domain/habits';
 import { leftoverLabel, leftoverTasks, todayTasks, type Space, type Task } from '../domain/tasks';
 
 export type ScreenProps = {
   tasks: Task[];
+  habits: Habit[];
+  doneDays: (habitId: string) => DoneDays;
   space: Space;
   today: DateKey;
   notify: (text: string, undo?: () => void) => void;
   onEdit: (task: Task) => void;
+  onHabit: (id: string) => void;
 };
 
-export function TodayScreen({ tasks, space, today, notify, onEdit, onLater }: ScreenProps & {
+export function TodayScreen({ tasks, habits, doneDays, space, today, notify, onEdit, onHabit, onLater }: ScreenProps & {
   onLater: (task: Task) => void;
 }) {
   const leftovers = leftoverTasks(tasks, space, today);
   const planned = todayTasks(tasks, space, today);
+  const due = habits.filter((h) => isDueOn(h, doneDays(h.id), today));
 
-  if (!leftovers.length && !planned.length) {
+  if (!leftovers.length && !planned.length && !due.length) {
     return (
       <div className="empty">
         <Smile size={44} aria-hidden />
@@ -62,6 +68,7 @@ export function TodayScreen({ tasks, space, today, notify, onEdit, onLater }: Sc
           </ul>
         </section>
       ) : null}
+      <DueHabits title="Habits due" habits={due} doneDays={doneDays} date={today} tickable onOpen={onHabit} />
     </>
   );
 }

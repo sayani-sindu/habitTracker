@@ -4,69 +4,130 @@ import { AddBox } from './components/AddBox';
 import { Header } from './components/Header';
 import { TabBar, type Tab } from './components/TabBar';
 import { Toast, type ToastMessage } from './components/Toast';
+import { listDoneDays, listHabits } from './data/habits';
 import { listTasks } from './data/tasks';
 import { addDays, formatShort } from './domain/dates';
+import { isDueOn, isPausedOn, type DoneDays } from './domain/habits';
 import { todayTasks, tomorrowTasks, type Task } from './domain/tasks';
 import { useKeyboardInset } from './hooks/useKeyboardInset';
 import { useSpace } from './hooks/useSpace';
 import { useToday } from './hooks/useToday';
 import { ComingSoon } from './screens/ComingSoon';
 import { EditTaskSheet } from './screens/EditTaskSheet';
+import { HabitDetail } from './screens/HabitDetail';
+import { HabitForm } from './screens/HabitForm';
+import { HabitsScreen } from './screens/HabitsScreen';
 import { LaterSheet } from './screens/LaterSheet';
 import { TodayScreen } from './screens/TodayScreen';
 import { TomorrowScreen } from './screens/TomorrowScreen';
 
 type OpenSheet = { kind: 'edit' | 'later'; task: Task } | null;
+/** A full page shown over the tabs. */
+type Page = { kind: 'habit' | 'edit-habit'; id: string } | { kind: 'new-habit' } | null;
+
+const TITLES: Record<Tab, string> = { today: 'Today', tomorrow: 'Tomorrow', habits: 'Habits', history: 'History' };
+const NO_DAYS: DoneDays = new Set();
 
 export function App() {
   useKeyboardInset();
   const today = useToday();
   const [space, setSpace] = useSpace();
   const [tab, setTab] = useState<Tab>('today');
+  const [page, setPage] = useState<Page>(null);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const tasks = useLiveQuery(() => listTasks(space), [space]);
+
+  const loaded = useLiveQuery(async () => {
+    const [tasks, habits, days] = await Promise.all([listTasks(space), listHabits(space), listDoneDays(space)]);
+    return { space, tasks, habits, days };
+  }, [space]);
+  // Right after a switch this still holds the other space, so wait for the new one.
+  const data = loaded?.space === space ? loaded : undefined;
 
   const notify = (text: string, undo?: () => void) => setToast({ id: Date.now(), text, undo });
-  const list = tasks ?? [];
-  const planned = todayTasks(list, space, today);
-  const done = planned.filter((t) => t.doneOn !== null).length;
+  const tasks = data?.tasks ?? [];
+  const habits = data?.habits ?? [];
+  const doneDays = (id: string) => data?.days.get(id) ?? NO_DAYS;
+
+  if (page?.kind === 'new-habit') {
+    return (
+      <div className="app">
+        <HabitForm space={space} today={today} onClose={() => setPage(null)} />
+      </div>
+    );
+  }
+  const habit = page ? habits.find((h) => h.id === page.id) : undefined;
+  if (page && habit) {
+    return (
+      <div className="app">
+        {page.kind === 'edit-habit' ? (
+          <HabitForm
+            habit={habit}
+            space={space}
+            today={today}
+            onClose={() => setPage({ kind: 'habit', id: habit.id })}
+          />
+        ) : (
+          <HabitDetail
+            habit={habit}
+            done={doneDays(habit.id)}
+            today={today}
+            back={TITLES[tab]}
+            notify={notify}
+            onBack={() => setPage(null)}
+            onEdit={() => setPage({ kind: 'edit-habit', id: habit.id })}
+          />
+        )}
+      </div>
+    );
+  }
+
+  const planned = todayTasks(tasks, space, today);
+  const due = habits.filter((h) => isDueOn(h, doneDays(h.id), today));
+  const total = planned.length + due.length;
+  const done =
+    planned.filter((t) => t.doneOn !== null).length + due.filter((h) => doneDays(h.id).has(today)).length;
   const tomorrow = addDays(today, 1);
 
   const header = {
     today: {
-      title: 'Today',
-      detail: planned.length
-        ? `${formatShort(today)}, ${done} of ${planned.length} done`
-        : formatShort(today),
-      progress: planned.length ? done / planned.length : 0,
+      detail: total ? `${formatShort(today)}, ${done} of ${total} done` : formatShort(today),
+      progress: total ? done / total : 0,
     },
-    tomorrow: {
-      title: 'Tomorrow',
-      detail: `${formatShort(tomorrow)}, ${tomorrowTasks(list, space, today).length} planned`,
-    },
-    habits: { title: 'Habits', detail: 'Coming next' },
-    history: { title: 'History', detail: 'Coming soon' },
+    tomorrow: { detail: `${formatShort(tomorrow)}, ${tomorrowTasks(tasks, space, today).length} planned` },
+    habits: { detail: `${habits.filter((h) => !isPausedOn(h, today)).length} active` },
+    history: { detail: 'Coming next' },
   }[tab];
 
   const screenProps = {
-    tasks: list,
+    tasks,
+    habits,
+    doneDays,
     space,
     today,
     notify,
     onEdit: (task: Task) => setSheet({ kind: 'edit', task }),
+    onHabit: (id: string) => setPage({ kind: 'habit', id }),
   };
 
   return (
     <div className="app">
-      <Header {...header} space={space} onSpace={setSpace} />
+      <Header title={TITLES[tab]} {...header} space={space} onSpace={setSpace} />
       <main className="content" key={`${space}-${tab}`}>
-        {tasks === undefined ? null : tab === 'today' ? (
+        {data === undefined ? null : tab === 'today' ? (
           <TodayScreen {...screenProps} onLater={(task) => setSheet({ kind: 'later', task })} />
         ) : tab === 'tomorrow' ? (
           <TomorrowScreen {...screenProps} />
+        ) : tab === 'habits' ? (
+          <HabitsScreen
+            habits={habits}
+            doneDays={doneDays}
+            today={today}
+            onOpen={screenProps.onHabit}
+            onNew={() => setPage({ kind: 'new-habit' })}
+          />
         ) : (
-          <ComingSoon name={header.title} />
+          <ComingSoon name="History" />
         )}
       </main>
       <Toast message={toast} onClose={() => setToast(null)} />

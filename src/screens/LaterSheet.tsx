@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { MonthCalendar } from '../components/MonthCalendar';
+import { MonthGrid } from '../components/MonthGrid';
 import { Sheet } from '../components/Sheet';
 import { moveTask } from '../data/tasks';
-import { addDays, formatShort, nextMonday, type DateKey } from '../domain/dates';
+import { addDays, formatShort, nextMonday, shiftMonth, type DateKey } from '../domain/dates';
 import type { Task } from '../domain/tasks';
 
 type Props = {
@@ -15,6 +15,7 @@ type Props = {
 export function LaterSheet({ task, today, notify, onClose }: Props) {
   const tomorrow = addDays(today, 1);
   const [date, setDate] = useState(tomorrow);
+  const [month, setMonth] = useState(shiftMonth(tomorrow, 0));
 
   async function move(to: DateKey) {
     await moveTask(task.id, to);
@@ -28,7 +29,18 @@ export function LaterSheet({ task, today, notify, onClose }: Props) {
         <button type="button" onClick={() => void move(tomorrow)}>Tomorrow</button>
         <button type="button" onClick={() => void move(nextMonday(today))}>Next Monday</button>
       </div>
-      <MonthCalendar value={date} min={tomorrow} today={today} onChange={setDate} />
+      <MonthGrid
+        month={month}
+        onMonth={setMonth}
+        today={today}
+        min={tomorrow}
+        day={(day) => ({
+          'aria-label': formatShort(day),
+          'aria-pressed': day === date,
+          disabled: day < tomorrow,
+          onClick: () => setDate(day),
+        })}
+      />
       <button type="button" className="primary" onClick={() => void move(date)}>
         Move to {formatShort(date)}
       </button>
