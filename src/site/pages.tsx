@@ -25,6 +25,7 @@ function FeaturesPage() {
         <ul>
           <li>Put tasks on today, tomorrow or any later date</li>
           <li>See today, tomorrow and everything after that on one page</li>
+          <li>Get a notification at the time you choose</li>
           <li>Repeat a task every day, or save ₹1 more each day until the end of the year</li>
           <li>Rename it, move it to another day or delete it with undo</li>
         </ul>
@@ -184,7 +185,7 @@ function PrivacyPage() {
         <h2>Where it is kept</h2>
         <p>On each device you log in on, and in a database run by Supabase, so your devices can stay in sync. The website itself is hosted by Vercel, which handles each visit to it, as any web host does.</p>
         <h2>Notifications</h2>
-        <p>They are off until you turn them on in Settings. Then Daybook also keeps your time zone and a delivery address for that device. Messages are encrypted and travel through the service your device uses, such as Apple’s or Google’s. Turning them off or logging out removes the address.</p>
+        <p>They are off until you turn them on in Settings. Then Daybook also keeps your time zone and a delivery address for that device. Messages name what is due, are encrypted and travel through the service your device uses, such as Apple’s or Google’s. Turning them off or logging out removes the address.</p>
         <h2>Who can see it</h2>
         <p>Other users can’t. The database only hands over your records to your own login. Whoever runs Daybook has technical access to the database, so don’t use it for passwords or other secrets.</p>
         <h2>What Daybook doesn’t do</h2>

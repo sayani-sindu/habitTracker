@@ -30,7 +30,7 @@ test('turns notifications on, sends a test, and forgets the device on log out', 
   await expect(toggle).not.toBeChecked();
   await toggle.tap();
   await expect(toggle).toBeChecked();
-  expect(server.devices).toEqual([
+  expect(server.devices).toMatchObject([
     { endpoint: 'https://web.push.apple.com/device', p256dh: 'p', auth: 'a', time_zone: 'Asia/Kolkata' },
   ]);
   await page.getByRole('button', { name: /^Send a test/ }).tap();

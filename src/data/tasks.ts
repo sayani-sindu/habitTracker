@@ -6,15 +6,15 @@ import { write } from './write';
 export const listTasks = (space: Space) => db.tasks.where('space').equals(space).toArray();
 
 /** Saves what `planTasks` made, all or nothing. More than one means a daily task, which shares a series id. */
-export async function addTasks(space: Space, planned: { title: string; date: DateKey }[]): Promise<void> {
+export async function addTasks(space: Space, planned: { title: string; date: DateKey }[], remindAt: string | null = null): Promise<void> {
   const series = crypto.randomUUID();
   const now = Date.now();
   await db.transaction('rw', db.tasks, db.outbox, async () => {
     for (const { title, date } of planned) {
       const id = planned.length > 1 ? `${series}:${date}` : series;
       await write('tasks', id, () => ({
-        id, space, title, date,
-        remindAt: null, doneOn: null, droppedOn: null, createdAt: now, updatedAt: now, deletedAt: null,
+        id, space, title, date, remindAt,
+        doneOn: null, droppedOn: null, createdAt: now, updatedAt: now, deletedAt: null,
       }));
     }
   });
@@ -35,10 +35,11 @@ export const setTaskDone = (id: string, doneOn: DateKey | null) => patch(id, { d
 export const dropTask = (id: string, today: DateKey) => patch(id, { droppedOn: today });
 export const restoreDropped = (id: string) => patch(id, { droppedOn: null });
 
-const setDeleted = (ids: string[], deletedAt: number | null) =>
+const patchAll = (ids: string[], changes: Changes) =>
   db.transaction('rw', db.tasks, db.outbox, async () => {
-    for (const id of ids) await patch(id, { deletedAt });
+    for (const id of ids) await patch(id, changes);
   });
 
-export const deleteTasks = (ids: string[]) => setDeleted(ids, Date.now());
-export const restoreTasks = (ids: string[]) => setDeleted(ids, null);
+export const remindTasks = (ids: string[], remindAt: string | null) => patchAll(ids, { remindAt });
+export const deleteTasks = (ids: string[]) => patchAll(ids, { deletedAt: Date.now() });
+export const restoreTasks = (ids: string[]) => patchAll(ids, { deletedAt: null });

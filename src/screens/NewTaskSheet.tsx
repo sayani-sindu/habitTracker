@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MonthGrid } from '../components/MonthGrid';
+import { ReminderField } from '../components/ReminderField';
 import { Sheet } from '../components/Sheet';
 import { addTasks } from '../data/tasks';
 import { addDays, dayOfYear, endOfYear, formatShort, shiftMonth, type DateKey } from '../domain/dates';
@@ -11,6 +12,7 @@ const REPEATS: { repeat: Repeat; label: string }[] = [
   { repeat: 'savings', label: 'Daily savings' },
 ];
 const SAVINGS_NAME = 'Save';
+const SAVINGS_TIME = '20:00';
 
 type Props = {
   space: Space;
@@ -30,6 +32,7 @@ export function NewTaskSheet({ space, today, defaultDate, notify, onAdded, onClo
   const [month, setMonth] = useState(shiftMonth(defaultDate, 0));
   const [repeat, setRepeat] = useState<Repeat>('once');
   const [chosenEnd, setChosenEnd] = useState('');
+  const [remindAt, setRemindAt] = useState('');
   const [status, setStatus] = useState('');
   const saving = useRef(false);
   const input = useRef<HTMLInputElement>(null);
@@ -49,12 +52,13 @@ export function NewTaskSheet({ space, today, defaultDate, notify, onAdded, onClo
     saving.current = true;
     try {
       const planned = planTasks(text, date, until, repeat);
-      await addTasks(space, planned);
+      await addTasks(space, planned, remindAt || null);
       const message = planned.length > 1 ? `Added for ${planned.length} days` : `Added to ${dayName}`;
       onAdded(date);
       if (another) {
         setTitle('');
         setRepeat('once');
+        setRemindAt('');
         setStatus(`${message}: ${text}`);
         input.current?.focus();
       } else {
@@ -127,7 +131,10 @@ export function NewTaskSheet({ space, today, defaultDate, notify, onAdded, onClo
                 aria-pressed={repeat === r.repeat}
                 onClick={() => {
                   setRepeat(r.repeat);
-                  if (r.repeat === 'savings' && !title.trim()) setTitle(SAVINGS_NAME);
+                  if (r.repeat === 'savings') {
+                    if (!title.trim()) setTitle(SAVINGS_NAME);
+                    if (!remindAt) setRemindAt(SAVINGS_TIME);
+                  }
                   if (r.repeat !== 'savings' && title === SAVINGS_NAME) setTitle('');
                 }}
               >
@@ -150,6 +157,8 @@ export function NewTaskSheet({ space, today, defaultDate, notify, onAdded, onClo
             ) : null}
           </>
         ) : null}
+
+        <ReminderField value={remindAt} onChange={setRemindAt} />
 
         <button type="submit" className="primary" disabled={!title.trim()}>Add task</button>
         <button type="button" className="secondary cancel" disabled={!title.trim()} onClick={() => void save(true)}>

@@ -87,7 +87,7 @@ test('edits, reschedules and deletes with undo', async ({ page }) => {
   await page.getByRole('button', { name: 'Edit Buy groceries' }).tap();
   await expect(page.getByLabel('Task', { exact: true })).not.toBeFocused();
   await page.getByLabel('Task', { exact: true }).fill('Buy fruit');
-  await page.getByLabel('Reminder').fill('18:00');
+  await page.getByLabel('Reminder (optional)').fill('18:00');
   await shot(page, 'edit');
   await page.getByRole('button', { name: 'Save' }).tap();
   await expect(page.getByText('6:00 pm')).toBeVisible();
@@ -131,6 +131,7 @@ test('saves ₹1 more each day until 31 December', async ({ page, server }) => {
   await page.getByRole('button', { name: 'Daily savings' }).tap();
   await expect(page.getByLabel('Task', { exact: true })).toHaveValue('Save');
   await expect(page.getByLabel('Last day')).toHaveValue('2027-12-31');
+  await expect(page.getByLabel('Reminder (optional)')).toHaveValue('20:00');
   await expect(page.getByText('₹1 on Fri 1 Jan, then ₹1 more each day, up to ₹365 on Fri 31 Dec.')).toBeVisible();
   await expect(page.getByText('₹66,795')).toBeVisible();
   await checkLayout(page);
@@ -146,6 +147,15 @@ test('saves ₹1 more each day until 31 December', async ({ page, server }) => {
   await shot(page, 'savings');
   await page.clock.fastForward(1500);
   await expect.poll(() => server.rows('tasks').length).toBe(365);
+
+  expect(server.rows('tasks').every((t) => t.remind_at === '20:00')).toBe(true);
+
+  await page.getByRole('button', { name: 'Edit all days of Save ₹2 to ₹365' }).tap();
+  await checkLayout(page);
+  await shot(page, 'daily');
+  await page.getByLabel('Reminder (optional)').fill('21:30');
+  await page.getByRole('button', { name: 'Save for all days' }).tap();
+  await expect(page.getByRole('region', { name: 'Every day' }).getByText('9:30 pm')).toBeVisible();
 
   await openTab(page, 'Calendar');
   await page.getByRole('button', { name: /^Sat 16 Jan, 1 task/ }).tap();

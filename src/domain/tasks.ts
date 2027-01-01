@@ -50,7 +50,7 @@ export function tomorrowTasks(tasks: Task[], space: Space, today: DateKey): Task
 }
 
 /** What the days of a daily task share, or null for a task that happens once. */
-export const seriesOf = (task: Task): string | null => /^(.+):\d{4}-\d\d-\d\d$/.exec(task.id)?.[1] ?? null;
+const seriesOf = (task: Task): string | null => /^(.+):\d{4}-\d\d-\d\d$/.exec(task.id)?.[1] ?? null;
 
 /**
  * Open tasks after tomorrow, plus any ticked today so they can still be unticked.
@@ -63,7 +63,7 @@ export function upcomingTasks(tasks: Task[], space: Space, today: DateKey): Task
     .sort(byDate);
 }
 
-export type Daily = { series: string; title: string; until: DateKey; openIds: string[] };
+export type Daily = { series: string; title: string; until: DateKey; remindAt: string | null; openIds: string[] };
 
 /** Each daily task that still has days after today, as one line. `openIds` are the days from today on. */
 export function dailyTasks(tasks: Task[], space: Space, today: DateKey): Daily[] {
@@ -80,6 +80,7 @@ export function dailyTasks(tasks: Task[], space: Space, today: DateKey): Daily[]
       series,
       title: amount && first !== last.title ? `${first} to ${amount}` : first,
       until: last.date,
+      remindAt: last.remindAt,
       openIds: days.map((t) => t.id),
     };
   });

@@ -193,3 +193,141 @@ create table if not exists public.push_keys (
 alter table public.push_keys enable row level security;
 revoke all on public.push_keys from anon, authenticated;
 grant select, insert, update on public.push_keys to service_role;
+
+-- Reminders. Every minute the database looks for tasks and habits whose reminder time has come.
+-- Ones without a time are never looked at, and the Edge Function is only called when something is due.
+alter table public.push_subscriptions add column if not exists seen_at timestamptz not null default now();
+create index if not exists tasks_reminders on public.tasks (user_id, date) where remind_at is not null;
+
+-- The last minute that was checked, so no reminder is sent twice or skipped.
+create table if not exists public.reminder_clock (
+  id int primary key check (id = 1),
+  checked_to timestamptz not null
+);
+insert into public.reminder_clock values (1, date_trunc('minute', now())) on conflict do nothing;
+alter table public.reminder_clock enable row level security;
+revoke all on public.reminder_clock from anon, authenticated;
+
+-- Reminders waiting for the Edge Function to send them.
+create table if not exists public.push_queue (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  title text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.push_queue enable row level security;
+revoke all on public.push_queue from anon, authenticated;
+grant select, delete on public.push_queue to service_role;
+
+-- Whether to remind about a habit on a day. Follows isDueOn in src/domain/habits.ts, except that a
+-- monthly habit is only reminded on its date, not on every day until it is done.
+create or replace function public.habit_due(habit public.habits, day date)
+returns boolean
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  entry jsonb;
+  plan jsonb;
+  week date := date_trunc('week', day)::date;
+  month_end int := extract(day from date_trunc('month', day) + interval '1 month - 1 day');
+begin
+  select s into entry from jsonb_array_elements(habit.schedules) s
+    where (s ->> 'from')::date <= day order by (s ->> 'from')::date desc limit 1;
+  if entry is null or exists (
+    select from jsonb_array_elements(habit.pauses) p
+    where (p ->> 'from')::date <= day and (p ->> 'to' is null or day < (p ->> 'to')::date)
+  ) then
+    return false;
+  end if;
+  plan := entry -> 'schedule';
+  return case plan ->> 'type'
+    when 'daily' then true
+    when 'weekdays' then plan -> 'days' @> to_jsonb(extract(isodow from day)::int - 1)
+    when 'monthly' then extract(day from day) = least((plan ->> 'day')::int, month_end)
+    when 'weekly' then (plan ->> 'times')::int > (
+      select count(*) from public.habit_logs l
+      where l.user_id = habit.user_id and l.habit_id = habit.id and l.deleted_at is null
+        and l.date between greatest(week, (entry ->> 'from')::date) and day
+    )
+    else false
+  end;
+end;
+$$;
+
+-- What to remind one person about after `since` and up to `upto`, in their local time.
+create or replace function public.due_reminders(person uuid, since timestamp, upto timestamp)
+returns table (title text)
+language sql
+stable
+set search_path = ''
+as $$
+  with days as (select since::date as day union select upto::date)
+  select t.title from days join public.tasks t
+    on t.user_id = person and t.date = days.day and t.remind_at is not null
+    and t.done_on is null and t.dropped_on is null and t.deleted_at is null
+  where days.day + t.remind_at::time > since and days.day + t.remind_at::time <= upto
+  union all
+  select h.name from days join public.habits h
+    on h.user_id = person and h.remind_at is not null and h.deleted_at is null
+  where days.day + h.remind_at::time > since and days.day + h.remind_at::time <= upto
+    and not exists (
+      select from public.habit_logs l
+      where l.user_id = person and l.habit_id = h.id and l.date = days.day and l.deleted_at is null
+    )
+    and public.habit_due(h, days.day);
+$$;
+
+create or replace function public.send_reminders()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  since timestamptz;
+  upto timestamptz := date_trunc('minute', now());
+  device record;
+begin
+  select checked_to into since from public.reminder_clock for update;
+  if since < upto then
+    update public.reminder_clock set checked_to = upto;
+    -- After an outage, anything more than 15 minutes late is skipped.
+    since := greatest(since, upto - interval '15 minutes');
+    -- Each person once, in the time zone of the device they used last.
+    for device in
+      select distinct on (user_id) user_id, time_zone from public.push_subscriptions order by user_id, seen_at desc
+    loop
+      begin
+        insert into public.push_queue (user_id, title)
+          select device.user_id, r.title
+          from public.due_reminders(device.user_id, since at time zone device.time_zone, upto at time zone device.time_zone) r;
+      exception when others then
+        raise warning 'Reminders skipped for one person: %', sqlerrm; -- bad data must not stop everyone else's
+      end;
+    end loop;
+  end if;
+
+  delete from public.push_queue where created_at < now() - interval '15 minutes';
+  if exists (select from public.push_queue) then
+    -- The address and the publishable key are public: they are also in the website's code.
+    perform net.http_post(
+      url := 'https://hyniconpcawqtinprmln.supabase.co/functions/v1/push',
+      headers := '{"Content-Type": "application/json", "apikey": "sb_publishable_MCcMCgdAzwHojpL22q7JpA_lwjYBUax"}'::jsonb,
+      body := '{"action": "due"}'::jsonb,
+      timeout_milliseconds := 15000
+    );
+  end if;
+end;
+$$;
+
+revoke all on function public.habit_due(public.habits, date) from public, anon, authenticated;
+revoke all on function public.due_reminders(uuid, timestamp, timestamp) from public, anon, authenticated;
+revoke all on function public.send_reminders() from public, anon, authenticated;
+
+create extension if not exists pg_net with schema extensions;
+create extension if not exists pg_cron;
+select cron.schedule('daybook-reminders', '* * * * *', 'select public.send_reminders()');
+-- The timer keeps a record of every run. A few days of it is plenty.
+select cron.schedule('daybook-tidy', '30 20 * * *', $$delete from cron.job_run_details where end_time < now() - interval '3 days'$$);

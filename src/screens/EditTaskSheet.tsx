@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ReminderField } from '../components/ReminderField';
 import { Sheet } from '../components/Sheet';
 import { editTask } from '../data/tasks';
 import type { Task } from '../domain/tasks';
@@ -29,10 +30,7 @@ export function EditTaskSheet({ task, onDelete, onClose }: Props) {
           Date
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
-        <label>
-          Reminder
-          <input type="time" value={remindAt} onChange={(e) => setRemindAt(e.target.value)} />
-        </label>
+        <ReminderField value={remindAt} onChange={setRemindAt} />
         <button type="submit" className="primary" disabled={!valid}>Save</button>
         <button
           type="button"

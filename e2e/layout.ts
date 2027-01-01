@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { PASSWORD, USER } from './fakeServer';
 
 /** Nothing runs off the screen, tap targets are big enough and inputs do not trigger iOS zoom. */
 export async function checkLayout(page: Page) {
@@ -29,3 +30,10 @@ export async function addTask(page: Page, title: string) {
 
 export const openTab = (page: Page, name: 'Tasks' | 'Habits' | 'Calendar' | 'Settings') =>
   page.getByLabel('Main').getByRole('button', { name }).tap();
+
+/** Fills in the login or register form and sends it. */
+export async function fillLogin(page: Page, button: 'Log in' | 'Create account' = 'Log in', password = PASSWORD) {
+  await page.getByLabel('Email').fill(USER.email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: button }).tap();
+}

@@ -68,13 +68,27 @@ async function send(userId: string, message: Message) {
   return { sent: results.filter((s) => s >= 200 && s < 300).length, failed: results.filter((s) => s < 200 || s >= 300) };
 }
 
+/** Sends what the database queued. Taking rows removes them, so nothing is sent twice. */
+async function sendDue(): Promise<void> {
+  const { data, error } = await db.from('push_queue').delete().gt('id', 0).select('user_id, title');
+  if (error) throw new Error(error.message);
+  const people = Map.groupBy(data as { user_id: string; title: string }[], (row) => row.user_id);
+  await Promise.all([...people].map(([userId, rows]) =>
+    send(userId, { title: 'Reminder', body: rows.map((row) => row.title).join('\n') })));
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers });
   try {
+    const { action } = (await request.json()) as { action?: string };
+    // Called by the database's timer. Anyone else calling it only sends what is already due.
+    if (action === 'due') {
+      await sendDue();
+      return reply(200, {});
+    }
     const token = request.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
     const { data } = await db.auth.getUser(token);
     if (!data.user) return reply(401, { error: 'Log in first' });
-    const { action } = (await request.json()) as { action?: string };
     if (action === 'key') return reply(200, { key: (await pushKeys()).public_key });
     if (action === 'test') {
       return reply(200, await send(data.user.id, { title: 'Daybook', body: 'Notifications are working on this device.' }));

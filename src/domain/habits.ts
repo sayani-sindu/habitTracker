@@ -92,6 +92,7 @@ export function periodsUpTo(habit: Habit, upTo: DateKey): Period[] {
     if (schedule.type === 'weekly') {
       for (let week = startOfWeek(from); week <= last; week = addDays(week, 7)) {
         const start = max(week, from);
+        if (start > upTo) break; // the schedule starts later in this week
         const end = min(addDays(week, 6), until);
         push(start, end, schedule.times, start !== week || end !== addDays(week, 6));
       }
@@ -113,7 +114,7 @@ export function periodsUpTo(habit: Habit, upTo: DateKey): Period[] {
 }
 
 /** The period covering a day, if the habit is scheduled then. */
-export function periodOn(habit: Habit, date: DateKey): Period | null {
+function periodOn(habit: Habit, date: DateKey): Period | null {
   const period = periodsUpTo(habit, date).at(-1);
   return period && date <= period.end ? period : null;
 }

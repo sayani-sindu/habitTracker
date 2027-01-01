@@ -82,7 +82,6 @@ ul { list-style: none; padding: 0; }
 .task[data-done='true'] .task-title { text-decoration: line-through; color: var(--muted); }
 
 .daily > svg { flex: none; margin-right: 14px; color: var(--main); }
-.daily .task-text { min-height: 44px; }
 .delete { flex: none; width: 44px; margin-right: -12px; display: grid; place-items: center; color: var(--muted); }
 .habit .delete { margin-right: 0; color: inherit; }
 
@@ -218,13 +217,8 @@ input::-webkit-date-and-time-value { text-align: left; }
 .change-icon { display: flex; align-items: center; gap: 8px; margin-left: auto; padding: 0 14px; background: var(--light); color: var(--dark); }
 .icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
 .icons button { display: grid; place-items: center; }
-.reminder { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.reminder small { display: block; font-size: 12px; color: var(--muted); }
-.switch { width: 52px; padding: 0; }
-.switch span { display: block; width: 52px; height: 32px; padding: 3px; border-radius: 16px; background: #8a8a8a; }
-.switch span::after { content: ''; display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
-.switch[aria-checked='true'] span { background: var(--main); }
-.switch[aria-checked='true'] span::after { transform: translateX(20px); }
+.field label { margin: 0; }
+.clear { padding: 0 2px; font-size: 13px; color: var(--dark); text-decoration: underline; }
 :root[data-keyboard] .page-actions { padding-bottom: 8px; }
 
 /* Calendar */

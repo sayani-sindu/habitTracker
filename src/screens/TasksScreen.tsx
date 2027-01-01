@@ -1,13 +1,14 @@
-import { Repeat, Smile, Trash2 } from 'lucide-react';
+import { Bell, Repeat, Smile, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Overview } from '../components/Overview';
 import { TaskRow, Tick } from '../components/TaskRow';
 import { deleteTasks, dropTask, moveTask, restoreDropped, restoreTasks } from '../data/tasks';
-import { addDays, formatShort, type DateKey } from '../domain/dates';
+import { addDays, formatShort, formatTime, type DateKey } from '../domain/dates';
 import type { DoneDays, Habit } from '../domain/habits';
 import {
-  dailyTasks, leftoverLabel, leftoverTasks, todayTasks, tomorrowTasks, upcomingTasks, type Space, type Task,
+  dailyTasks, leftoverLabel, leftoverTasks, todayTasks, tomorrowTasks, upcomingTasks, type Daily, type Space, type Task,
 } from '../domain/tasks';
+import { DailySheet } from './DailySheet';
 
 const LEFTOVERS_SHOWN = 3;
 
@@ -28,12 +29,18 @@ type Props = Omit<ScreenProps, 'habits' | 'doneDays' | 'onHabit'> & { onLater: (
 /** Everything to do, in order: what was left over, today, tomorrow, then each later day. */
 export function TasksScreen({ tasks, space, today, notify, onEdit, onDelete, onLater }: Props) {
   const [allLeftovers, setAllLeftovers] = useState(false);
+  const [openDaily, setOpenDaily] = useState<Daily | null>(null);
   const leftovers = leftoverTasks(tasks, space, today);
   const planned = todayTasks(tasks, space, today);
   const tomorrow = tomorrowTasks(tasks, space, today);
   const upcoming = upcomingTasks(tasks, space, today);
   const daily = dailyTasks(tasks, space, today);
   const nothing = ![leftovers, planned, tomorrow, upcoming, daily].some((list) => list.length);
+
+  async function removeDaily({ openIds }: Daily) {
+    await deleteTasks(openIds);
+    notify(openIds.length === 1 ? '1 day deleted' : `${openIds.length} days deleted`, () => void restoreTasks(openIds));
+  }
 
   const group = (title: string, items: Task[], detail?: string) => (
     <section key={title} aria-label={title}>
@@ -106,22 +113,15 @@ export function TasksScreen({ tasks, space, today, notify, onEdit, onDelete, onL
           <section aria-label="Every day">
             <h2>Every day</h2>
             <ul>
-              {daily.map(({ series, title, until, openIds }) => (
-                <li key={series} className="task daily">
+              {daily.map((item) => (
+                <li key={item.series} className="task daily">
                   <Repeat size={17} aria-hidden />
-                  <span className="task-text">
-                    <span className="task-title">{title}</span>
-                    <small>until {formatShort(until)}</small>
-                  </span>
-                  <button
-                    type="button"
-                    className="delete"
-                    aria-label={`Delete all days of ${title}`}
-                    onClick={async () => {
-                      await deleteTasks(openIds);
-                      notify(openIds.length === 1 ? '1 day deleted' : `${openIds.length} days deleted`, () => void restoreTasks(openIds));
-                    }}
-                  >
+                  <button type="button" className="task-text" aria-label={`Edit all days of ${item.title}`} onClick={() => setOpenDaily(item)}>
+                    <span className="task-title">{item.title}</span>
+                    {item.remindAt ? <small><Bell size={11} aria-hidden /> {formatTime(item.remindAt)}</small> : null}
+                    <small>until {formatShort(item.until)}</small>
+                  </button>
+                  <button type="button" className="delete" aria-label={`Delete all days of ${item.title}`} onClick={() => void removeDaily(item)}>
                     <Trash2 size={17} aria-hidden />
                   </button>
                 </li>
@@ -130,6 +130,9 @@ export function TasksScreen({ tasks, space, today, notify, onEdit, onDelete, onL
           </section>
         ) : null}
       </div>
+      {openDaily ? (
+        <DailySheet daily={openDaily} onDelete={() => void removeDaily(openDaily)} onClose={() => setOpenDaily(null)} />
+      ) : null}
     </>
   );
 }

@@ -73,14 +73,12 @@ test('creates a habit with each schedule, then edits it', async ({ page }) => {
   await page.getByRole('button', { name: 'Change' }).tap();
   await checkLayout(page);
   await page.getByRole('button', { name: 'Dumbbell' }).tap();
-  await page.getByRole('switch', { name: 'Reminder' }).tap();
-  await expect
-    .poll(() => page.locator('.switch span').evaluate((el) => getComputedStyle(el, '::after').transform))
-    .toBe('matrix(1, 0, 0, 1, 20, 0)');
+  await page.getByLabel('Reminder (optional)').fill('20:00');
+  await expect(page.getByText('Notifications are off on this device.')).toBeVisible();
   await shot(page, 'habit-form');
   await checkLayout(page);
   await page.getByRole('button', { name: 'Save habit' }).tap();
-  await expect(page.getByText('Mon and Fri')).toBeVisible();
+  await expect(page.getByText('Mon and Fri, 8:00 pm')).toBeVisible();
 
   await page.getByRole('button', { name: /^Gym/ }).tap();
   await page.getByRole('button', { name: 'Edit habit' }).tap();

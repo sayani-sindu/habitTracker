@@ -1,18 +1,10 @@
 import { expect, it } from 'vitest';
 import { calendarDays, dayLabel, weekSummary } from '../src/domain/calendar';
-import type { Habit, Schedule } from '../src/domain/habits';
+import type { Habit } from '../src/domain/habits';
 import type { Task } from '../src/domain/tasks';
+import { habit, task } from './make';
 
 const today = '2027-01-01'; // Friday; the week starts on 28 December
-let n = 0;
-const task = (over: Partial<Task>): Task => ({
-  id: String(++n), space: 'personal', title: 'x', date: today, remindAt: null, doneOn: null, droppedOn: null,
-  createdAt: n, updatedAt: n, deletedAt: null, ...over,
-});
-const habit = (id: string, schedule: Schedule, over: Partial<Habit> = {}): Habit => ({
-  id, space: 'personal', name: id, colour: 'teal', icon: 'sun', schedules: [{ from: '2026-12-01', schedule }],
-  pauses: [], remindAt: null, createdAt: 0, updatedAt: 0, deletedAt: null, ...over,
-});
 const ticks = (map: Record<string, string[]>) => (id: string) => new Set(map[id] ?? []);
 
 const show = (tasks: Task[], habits: Habit[], done: Record<string, string[]>, dates: string[]) =>

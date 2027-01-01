@@ -13,7 +13,7 @@ export type DayNote = {
   deletedAt: number | null;
 };
 
-export type HabitState = 'done' | 'missed' | 'due';
+type HabitState = 'done' | 'missed' | 'due';
 export type CalendarDay = { date: DateKey; tasks: Task[]; habits: { habit: Habit; state: HabitState }[] };
 
 type DoneDaysOf = (habitId: string) => DoneDays;

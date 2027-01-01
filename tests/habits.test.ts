@@ -4,11 +4,10 @@ import {
   canTick, changeSchedule, currentStreak, dayState, describeSchedule, isDueOn, monthlyDueDate, monthSummary, pause,
   resume, weekProgress, type Habit, type Schedule,
 } from '../src/domain/habits';
+import { habit as makeHabit } from './make';
 
-const habit = (schedule: Schedule, from = '2026-12-01', over: Partial<Habit> = {}): Habit => ({
-  id: 'h', space: 'personal', name: 'x', colour: 'teal', icon: 'sun', schedules: [{ from, schedule }],
-  pauses: [], remindAt: null, createdAt: 0, updatedAt: 0, deletedAt: null, ...over,
-});
+const habit = (schedule: Schedule, from = '2026-12-01', over: Partial<Habit> = {}) =>
+  makeHabit('h', schedule, { schedules: [{ from, schedule }], ...over });
 const run = (from: string, to: string) => {
   const days: string[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
@@ -173,4 +172,12 @@ it('describes schedules', () => {
   expect(describeSchedule({ type: 'weekdays', days: [6, 2] })).toBe('Wed and Sun');
   expect(describeSchedule({ type: 'weekdays', days: [0, 2, 4] })).toBe('Mon, Wed and Fri');
   expect(describeSchedule({ type: 'weekly', times: 1 })).toBe('Once a week');
+});
+
+it('leaves days alone that come before a mid-week change to a weekly target', () => {
+  const changed = habit({ type: 'daily' }, '2027-01-01', { schedules: [
+    { from: '2027-01-01', schedule: { type: 'daily' } }, { from: '2027-02-10', schedule: { type: 'weekly', times: 2 } },
+  ] });
+  expect(dayState(changed, new Set(), '2027-02-08', '2027-02-12')).toBe('missed');
+  expect(dayState(changed, new Set(), '2027-02-10', '2027-02-12')).toBe('none');
 });

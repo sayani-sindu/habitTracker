@@ -1,6 +1,6 @@
 import { PASSWORD, USER } from './fakeServer';
 import { expect, test } from './fixtures';
-import { addTask, checkLayout } from './layout';
+import { addTask, checkLayout, fillLogin } from './layout';
 
 const SIZES = [
   { width: 360, height: 740 }, { width: 390, height: 844 }, { width: 768, height: 1024 },
@@ -97,9 +97,7 @@ test.describe('signed out', () => {
 
   test('registers and opens the app', async ({ page }) => {
     await page.goto('/register');
-    await page.getByLabel('Email').fill(USER.email);
-    await page.getByLabel('Password', { exact: true }).fill('short');
-    await page.getByRole('button', { name: 'Create account' }).tap();
+    await fillLogin(page, 'Create account', 'short');
     await expect(page).toHaveURL('/register'); // too short
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'Create account' }).tap();
@@ -110,9 +108,7 @@ test.describe('signed out', () => {
   test('explains when an email must be confirmed, or accounts are closed', async ({ page, server }) => {
     server.signUp = 'confirm';
     await page.goto('/register');
-    await page.getByLabel('Email').fill(USER.email);
-    await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-    await page.getByRole('button', { name: 'Create account' }).tap();
+    await fillLogin(page, 'Create account');
     await expect(page.getByRole('status')).toContainText(`Check ${USER.email}`);
     server.signUp = 'closed';
     await page.getByRole('button', { name: 'Create account' }).tap();

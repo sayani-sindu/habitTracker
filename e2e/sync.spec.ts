@@ -1,7 +1,7 @@
 import { devices } from '@playwright/test';
 import { PASSWORD, USER } from './fakeServer';
 import { expect, test, type Page } from './fixtures';
-import { addTask as add, checkLayout, openTab } from './layout';
+import { addTask as add, checkLayout, fillLogin, openTab } from './layout';
 
 const status = (page: Page, name: string) => page.getByRole('img', { name, exact: true });
 const show = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -11,9 +11,7 @@ test.describe('login', () => {
 
   test('shows an error, keeps the email, then stays logged in', async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel('Email').fill(USER.email);
-    await page.getByLabel('Password', { exact: true }).fill('wrong');
-    await page.getByRole('button', { name: 'Log in' }).tap();
+    await fillLogin(page, 'Log in', 'wrong');
     await expect(page.getByRole('alert')).toHaveText('Email or password is wrong. Try again.');
     await expect(page.getByLabel('Email')).toHaveValue(USER.email);
     await checkLayout(page);
@@ -98,9 +96,7 @@ test('logs out, clears the device and warns about unsent changes', async ({ page
   await expect(page.getByText('Welcome back')).toBeVisible();
 
   await page.reload();
-  await page.getByLabel('Email').fill(USER.email);
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Log in' }).tap();
+  await fillLogin(page);
   await expect(page.getByText('Not sent')).toBeVisible();
   await expect(page.getByText('Call mom')).toBeVisible();
 });
@@ -116,9 +112,7 @@ test('asks to log in again when the session ends, and keeps unsent changes', asy
   await add(page, 'Call mom');
   await expect(page.getByText('Welcome back')).toBeVisible();
   server.sessionRevoked = false;
-  await page.getByLabel('Email').fill(USER.email);
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Log in' }).tap();
+  await fillLogin(page);
   await expect(page.getByText('Call mom')).toBeVisible();
   await expect.poll(() => server.rows('tasks').length).toBe(1);
 });

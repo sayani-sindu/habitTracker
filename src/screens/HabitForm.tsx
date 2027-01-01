@@ -2,8 +2,9 @@ import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { HABIT_ICONS, HabitIcon } from '../components/HabitIcon';
 import { PageHeader } from '../components/PageHeader';
+import { ReminderField } from '../components/ReminderField';
 import { addHabit, editHabit } from '../data/habits';
-import { formatTime, parseDateKey, weekdayIndex, type DateKey } from '../domain/dates';
+import { parseDateKey, weekdayIndex, type DateKey } from '../domain/dates';
 import { currentSchedule, type Habit, type HabitColour, type Schedule } from '../domain/habits';
 import type { Space } from '../domain/tasks';
 
@@ -28,10 +29,9 @@ export function HabitForm({ habit, space, today, onClose }: Props) {
   const [colour, setColour] = useState<HabitColour>(habit?.colour ?? 'teal');
   const [icon, setIcon] = useState(habit?.icon ?? 'sun');
   const [pickingIcon, setPickingIcon] = useState(false);
-  const [reminder, setReminder] = useState(habit?.remindAt != null);
-  const [remindAt, setRemindAt] = useState(habit?.remindAt ?? '20:00');
+  const [remindAt, setRemindAt] = useState(habit?.remindAt ?? '');
 
-  const valid = name.trim() !== '' && (type !== 'weekdays' || days.length > 0) && (!reminder || remindAt !== '');
+  const valid = name.trim() !== '' && (type !== 'weekdays' || days.length > 0);
 
   const schedule = (): Schedule => {
     switch (type) {
@@ -44,7 +44,7 @@ export function HabitForm({ habit, space, today, onClose }: Props) {
 
   async function save() {
     if (!valid) return;
-    const fields = { name, colour, icon, remindAt: reminder ? remindAt : null, schedule: schedule() };
+    const fields = { name, colour, icon, remindAt: remindAt || null, schedule: schedule() };
     await (habit ? editHabit(habit.id, fields, today) : addHabit(space, fields, today));
     onClose();
   }
@@ -180,28 +180,7 @@ export function HabitForm({ habit, space, today, onClose }: Props) {
             ) : null}
           </fieldset>
 
-          <div className="reminder">
-            <span>
-              Reminder
-              {reminder && remindAt ? <small>{formatTime(remindAt)} on days it is due</small> : null}
-            </span>
-            <button
-              type="button"
-              className="switch"
-              role="switch"
-              aria-checked={reminder}
-              aria-label="Reminder"
-              onClick={() => setReminder(!reminder)}
-            >
-              <span />
-            </button>
-          </div>
-          {reminder ? (
-            <label className="field">
-              Reminder time
-              <input type="time" value={remindAt} onChange={(e) => setRemindAt(e.target.value)} />
-            </label>
-          ) : null}
+          <ReminderField value={remindAt} onChange={setRemindAt} />
         </div>
         <footer className="page-actions">
           <button type="submit" className="primary" disabled={!valid}>Save habit</button>

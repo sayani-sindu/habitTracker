@@ -31,7 +31,13 @@ async function save(subscription: PushSubscription): Promise<void> {
   const { error } = await supabase
     .from('push_subscriptions')
     .upsert(
-      { endpoint, p256dh: keys?.p256dh, auth: keys?.auth, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+      {
+        endpoint,
+        p256dh: keys?.p256dh,
+        auth: keys?.auth,
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        seen_at: new Date().toISOString(),
+      },
       { onConflict: 'user_id,endpoint' },
     )
     .abortSignal(timeLimit());

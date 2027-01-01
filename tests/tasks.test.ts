@@ -1,13 +1,9 @@
 import { expect, it } from 'vitest';
 import {
-  dailyTasks, leftoverTasks, planTasks, savingsTotal, todayTasks, tomorrowTasks, upcomingTasks, type Task,
+  dailyTasks, leftoverTasks, planTasks, savingsTotal, todayTasks, tomorrowTasks, upcomingTasks,
 } from '../src/domain/tasks';
+import { task } from './make';
 
-let n = 0;
-const task = (over: Partial<Task>): Task => ({
-  id: String(++n), space: 'personal', title: 'x', date: '2027-01-01', remindAt: null, doneOn: null,
-  droppedOn: null, createdAt: n, updatedAt: n, deletedAt: null, ...over,
-});
 const today = '2027-01-01';
 
 it('moves a task from Tomorrow to Today to leftover as days pass', () => {
