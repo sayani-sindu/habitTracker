@@ -1,0 +1,20 @@
+import { useEffect, useState } from 'react';
+import type { Space } from '../domain/tasks';
+
+const KEY = 'daybook:space';
+const COLOURS: Record<Space, string> = { work: '#185FA5', personal: '#993556' };
+
+/** The current space. Remembered, so the app reopens where it was left. */
+export function useSpace() {
+  const [space, setSpace] = useState<Space>(() =>
+    localStorage.getItem(KEY) === 'work' ? 'work' : 'personal',
+  );
+
+  useEffect(() => {
+    localStorage.setItem(KEY, space);
+    document.documentElement.dataset.space = space;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', COLOURS[space]);
+  }, [space]);
+
+  return [space, setSpace] as const;
+}
