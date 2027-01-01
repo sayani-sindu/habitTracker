@@ -3,10 +3,8 @@ import { changeSchedule, pause, resume, type Habit, type Schedule } from '../dom
 import type { Space } from '../domain/tasks';
 import { db } from './db';
 
-export async function listHabits(space: Space) {
-  const habits = await db.habits.where('space').equals(space).sortBy('createdAt');
-  return habits.filter((h) => h.deletedAt === null);
-}
+/** Includes deleted habits, which History still needs for their past ticks. */
+export const listHabits = (space: Space) => db.habits.where('space').equals(space).sortBy('createdAt');
 
 export async function listDoneDays(space: Space): Promise<Map<string, Set<DateKey>>> {
   const logs = await db.habitLogs.where('space').equals(space).toArray();

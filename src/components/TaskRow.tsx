@@ -1,11 +1,17 @@
 import { Bell, Check } from 'lucide-react';
-import { toggleTask } from '../data/tasks';
+import { setTaskDone } from '../data/tasks';
 import { formatShort, formatTime, type DateKey } from '../domain/dates';
 import type { Task } from '../domain/tasks';
 
-type Props = { task: Task; today: DateKey; showDate?: boolean; onEdit: (task: Task) => void };
+type TickProps = {
+  task: Task;
+  today: DateKey;
+  /** Replaces the default, which ticks the task today or unticks it. */
+  onToggle?: () => void;
+};
+type Props = TickProps & { showDate?: boolean; hideReminder?: boolean; onEdit: (task: Task) => void };
 
-export function Tick({ task, today }: { task: Task; today: DateKey }) {
+export function Tick({ task, today, onToggle }: TickProps) {
   const done = task.doneOn !== null;
   return (
     <button
@@ -14,17 +20,17 @@ export function Tick({ task, today }: { task: Task; today: DateKey }) {
       role="checkbox"
       aria-checked={done}
       aria-label={task.title}
-      onClick={() => void toggleTask(task, today)}
+      onClick={() => (onToggle ? onToggle() : void setTaskDone(task.id, done ? null : today))}
     >
       <span>{done ? <Check size={16} strokeWidth={3} aria-hidden /> : null}</span>
     </button>
   );
 }
 
-export function TaskRow({ task, today, showDate, onEdit }: Props) {
+export function TaskRow({ task, today, onToggle, showDate, hideReminder, onEdit }: Props) {
   return (
     <li className="task" data-done={task.doneOn !== null}>
-      <Tick task={task} today={today} />
+      <Tick task={task} today={today} onToggle={onToggle} />
       <button
         type="button"
         className="task-text"
@@ -33,7 +39,7 @@ export function TaskRow({ task, today, showDate, onEdit }: Props) {
       >
         <span className="task-title">{task.title}</span>
         {showDate ? <small>{formatShort(task.date)}</small> : null}
-        {task.remindAt ? (
+        {task.remindAt && !hideReminder ? (
           <small>
             <Bell size={13} aria-hidden /> {formatTime(task.remindAt)}
           </small>

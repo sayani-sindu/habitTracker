@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie';
 import { toDateKey, type DateKey } from '../domain/dates';
 import type { Habit } from '../domain/habits';
+import type { DayNote } from '../domain/history';
 import type { Space, Task } from '../domain/tasks';
 import { sampleHabits } from './samples';
 
@@ -19,6 +20,7 @@ export const db = new Dexie('daybook') as Dexie & {
   tasks: EntityTable<Task, 'id'>;
   habits: EntityTable<Habit, 'id'>;
   habitLogs: EntityTable<HabitLog, 'id'>;
+  notes: EntityTable<DayNote, 'id'>;
 };
 
 db.version(1).stores({
@@ -33,6 +35,10 @@ db.version(2)
     habitLogs: 'id, habitId, space, updatedAt',
   })
   .upgrade(addSamples);
+
+db.version(3).stores({
+  notes: 'id, space, updatedAt',
+});
 
 // Runs instead of the upgrade when the app is opened for the first time.
 db.on('populate', addSamples);

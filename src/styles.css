@@ -18,7 +18,7 @@
 
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: #fff; overscroll-behavior: none; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button {
   min-height: 44px; border: 0; border-radius: 12px; background: none; cursor: pointer;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -205,5 +205,18 @@ input::-webkit-date-and-time-value { text-align: left; }
 .switch[aria-checked='true'] span { background: var(--main); }
 .switch[aria-checked='true'] span::after { transform: translateX(20px); }
 :root[data-keyboard] .page-actions { padding-bottom: 8px; }
+
+/* History */
+.history-day .cards { margin-top: 4px; }
+.history-day .task[data-done='true'] .task-title { text-decoration: none; color: inherit; }
+.note { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 0 14px; border-radius: 14px; background: #f3f3f1; }
+.note svg { flex: none; color: var(--muted); }
+.note textarea {
+  display: block; flex: 1; min-width: 0; min-height: 46px; padding: 12px 0; border: 0; outline: 0; resize: none;
+  overflow: hidden; background: none; font-size: 16px; line-height: 22px;
+}
+.note textarea::placeholder { color: #5c5c5c; opacity: 1; }
+.note:focus-within { box-shadow: 0 0 0 2px var(--main); }
+.show-more { width: 100%; margin-top: 18px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

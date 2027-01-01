@@ -33,8 +33,7 @@ export const editTask = (id: string, changes: Pick<Task, 'title' | 'date' | 'rem
 
 export const moveTask = (id: string, date: DateKey) => patch(id, { date });
 
-export const toggleTask = (task: Task, today: DateKey) =>
-  patch(task.id, { doneOn: task.doneOn === null ? today : null });
+export const setTaskDone = (id: string, doneOn: DateKey | null) => patch(id, { doneOn });
 
 export const dropTask = (id: string, today: DateKey) => patch(id, { droppedOn: today });
 export const restoreDropped = (id: string) => patch(id, { droppedOn: null });

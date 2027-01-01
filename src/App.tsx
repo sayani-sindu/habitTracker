@@ -5,18 +5,19 @@ import { Header } from './components/Header';
 import { TabBar, type Tab } from './components/TabBar';
 import { Toast, type ToastMessage } from './components/Toast';
 import { listDoneDays, listHabits } from './data/habits';
+import { listNotes } from './data/notes';
 import { listTasks } from './data/tasks';
-import { addDays, formatShort } from './domain/dates';
+import { addDays, formatShort, startOfWeek } from './domain/dates';
 import { isDueOn, isPausedOn, type DoneDays } from './domain/habits';
 import { todayTasks, tomorrowTasks, type Task } from './domain/tasks';
 import { useKeyboardInset } from './hooks/useKeyboardInset';
 import { useSpace } from './hooks/useSpace';
 import { useToday } from './hooks/useToday';
-import { ComingSoon } from './screens/ComingSoon';
 import { EditTaskSheet } from './screens/EditTaskSheet';
 import { HabitDetail } from './screens/HabitDetail';
 import { HabitForm } from './screens/HabitForm';
 import { HabitsScreen } from './screens/HabitsScreen';
+import { HistoryScreen } from './screens/HistoryScreen';
 import { LaterSheet } from './screens/LaterSheet';
 import { TodayScreen } from './screens/TodayScreen';
 import { TomorrowScreen } from './screens/TomorrowScreen';
@@ -38,15 +39,18 @@ export function App() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const loaded = useLiveQuery(async () => {
-    const [tasks, habits, days] = await Promise.all([listTasks(space), listHabits(space), listDoneDays(space)]);
-    return { space, tasks, habits, days };
+    const [tasks, habits, days, notes] = await Promise.all([
+      listTasks(space), listHabits(space), listDoneDays(space), listNotes(space),
+    ]);
+    return { space, tasks, habits, days, notes };
   }, [space]);
   // Right after a switch this still holds the other space, so wait for the new one.
   const data = loaded?.space === space ? loaded : undefined;
 
   const notify = (text: string, undo?: () => void) => setToast({ id: Date.now(), text, undo });
   const tasks = data?.tasks ?? [];
-  const habits = data?.habits ?? [];
+  const allHabits = data?.habits ?? [];
+  const habits = allHabits.filter((h) => h.deletedAt === null);
   const doneDays = (id: string) => data?.days.get(id) ?? NO_DAYS;
 
   if (page?.kind === 'new-habit') {
@@ -96,7 +100,7 @@ export function App() {
     },
     tomorrow: { detail: `${formatShort(tomorrow)}, ${tomorrowTasks(tasks, space, today).length} planned` },
     habits: { detail: `${habits.filter((h) => !isPausedOn(h, today)).length} active` },
-    history: { detail: 'Coming next' },
+    history: { detail: `Week of ${formatShort(startOfWeek(today)).slice(4)}` },
   }[tab];
 
   const screenProps = {
@@ -127,7 +131,7 @@ export function App() {
             onNew={() => setPage({ kind: 'new-habit' })}
           />
         ) : (
-          <ComingSoon name="History" />
+          <HistoryScreen {...screenProps} habits={allHabits} notes={data.notes} />
         )}
       </main>
       <Toast message={toast} onClose={() => setToast(null)} />
