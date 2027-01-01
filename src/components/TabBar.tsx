@@ -1,4 +1,5 @@
 import { CalendarDays, History, Repeat, Sun } from 'lucide-react';
+import { Brand } from './Brand';
 
 const TABS = [
   { id: 'today', label: 'Today', Icon: Sun },
@@ -12,6 +13,7 @@ export type Tab = (typeof TABS)[number]['id'];
 export function TabBar({ tab, onTab }: { tab: Tab; onTab: (tab: Tab) => void }) {
   return (
     <nav className="tabs" aria-label="Main">
+      <Brand />
       {TABS.map(({ id, label, Icon }) => (
         <button
           key={id}
@@ -19,7 +21,7 @@ export function TabBar({ tab, onTab }: { tab: Tab; onTab: (tab: Tab) => void }) 
           aria-current={tab === id ? 'page' : undefined}
           onClick={() => onTab(id)}
         >
-          <Icon size={22} aria-hidden />
+          <Icon size={19} aria-hidden />
           {label}
         </button>
       ))}

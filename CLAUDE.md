@@ -1,9 +1,12 @@
 # Daybook
 
-Personal planner and habit tracker. React + TypeScript + Vite, installed on an iPhone as a PWA.
+Planner and habit tracker website. React + TypeScript + Vite, also installable on an iPhone as a PWA.
+
+Signed out: home, `/login` and `/register`. Signed in: the app at `/`. The website (`src/site/`) also has features, how it works, install, help, about and privacy pages, open to everyone. A new page goes in `SITE_PAGES` and `vercel.json`.
 
 ## Commands
 - `npm run dev` / `npm run build`
+- `npm run clips` films the app again for the website after a design change (Mac only)
 - `npm run typecheck`, `npm test` (unit), `npm run e2e` (Playwright, iPhone size)
 
 Run all three checks before calling work done.
@@ -21,4 +24,7 @@ Run all three checks before calling work done.
 - When a saved field is added or changed, update the checks in `src/domain/backup.ts`, and keep old backup files importable.
 - Deletes are soft (`deletedAt`) so they can be undone and, later, synced.
 - Tap targets are at least 44px and input text at least 16px.
+- Support phones, tablets and computers. `src/styles.css` is the phone layout, `src/wide.css` adds wider ones and `src/site/site.css` is the website. Check new screens at the sizes in `e2e/website.spec.ts`.
+- Habits are listed and ticked only in the Habits tab. Today just counts them.
+- The website describes only features that are built, with no invented reviews or numbers of users. Update its Help and Privacy pages when behaviour or data handling changes. Animations stop by themselves, recordings have a pause button, and both stay still when the visitor prefers reduced motion.
 - Flat colours only, no gradients. Use the variables in `src/styles.css`.

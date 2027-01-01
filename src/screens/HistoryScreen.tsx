@@ -39,38 +39,43 @@ export function HistoryScreen({ tasks, habits, doneDays, notes, space, today, no
             onSave={(text) => void saveNote(space, day.date, text)}
           />
           {day.tasks.length ? (
-            <ul>
-              {day.tasks.map((task) => (
-                <TaskRow
-                  key={task.id}
-                  task={task}
-                  today={today}
-                  hideReminder
-                  onEdit={onEdit}
-                  onToggle={async () => {
-                    await setTaskDone(task.id, null);
-                    notify('Marked as not done', () => void setTaskDone(task.id, day.date));
-                  }}
-                />
-              ))}
-            </ul>
+            <div>
+              <h3>Tasks</h3>
+              <ul>
+                {day.tasks.map((task) => (
+                  <TaskRow
+                    key={task.id}
+                    task={task}
+                    today={today}
+                    hideReminder
+                    onEdit={onEdit}
+                    onToggle={async () => {
+                      await setTaskDone(task.id, null);
+                      notify('Marked as not done', () => void setTaskDone(task.id, day.date));
+                    }}
+                  />
+                ))}
+              </ul>
+            </div>
           ) : null}
           {day.habits.length ? (
-            <ul className="cards">
-              {day.habits.map((habit) => (
-                <li key={habit.id} className="habit" data-colour={habit.colour}>
-                  <button
-                    type="button"
-                    className="habit-text"
-                    disabled={habit.deletedAt !== null}
-                    onClick={() => onHabit(habit.id)}
-                  >
-                    <HabitIcon name={habit.icon} />
-                    <span>{habit.name}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div>
+              <h3>Habits</h3>
+              <ul className="chips">
+                {day.habits.map((habit) => (
+                  <li key={habit.id} data-colour={habit.colour}>
+                    <button
+                      type="button"
+                      disabled={habit.deletedAt !== null}
+                      onClick={() => onHabit(habit.id)}
+                    >
+                      <HabitIcon name={habit.icon} size={14} />
+                      <span>{habit.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
         </section>
       ))}

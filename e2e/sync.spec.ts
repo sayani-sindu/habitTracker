@@ -8,13 +8,14 @@ async function add(page: Page, title: string) {
   await page.getByLabel('New task').press('Enter');
 }
 const status = (page: Page, name: string) => page.getByRole('img', { name, exact: true });
+const openHabits = (page: Page) => page.getByLabel('Main').getByRole('button', { name: 'Habits' }).tap();
 const show = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
 test.describe('login', () => {
   test.use({ loggedIn: false });
 
   test('shows an error, keeps the email, then stays logged in', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/login');
     await page.getByLabel('Email').fill(USER.email);
     await page.getByLabel('Password', { exact: true }).fill('wrong');
     await page.getByRole('button', { name: 'Log in' }).tap();
@@ -24,9 +25,9 @@ test.describe('login', () => {
     await page.screenshot({ path: 'test-results/shots/login.png' });
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'Log in' }).tap();
-    await expect(page.getByText('Habits due')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Habits \d/ })).toBeVisible();
     await page.reload();
-    await expect(page.getByText('Habits due')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Habits \d/ })).toBeVisible();
   });
 });
 
@@ -59,6 +60,7 @@ test('opens without a connection, and says when it cannot sync', async ({ page, 
 test('two devices share tasks, habits and notes', async ({ page, browser, server }) => {
   await page.goto('/');
   await add(page, 'Call mom');
+  await openHabits(page);
   await page.getByRole('checkbox', { name: 'Morning skincare' }).tap();
   await expect.poll(() => server.rows('habit_logs').length).toBe(1);
 
@@ -67,11 +69,14 @@ test('two devices share tasks, habits and notes', async ({ page, browser, server
   const other = await second.newPage();
   await other.goto('/');
   await expect(other.getByText('Call mom')).toBeVisible();
+  await openHabits(other);
   await expect(other.getByRole('checkbox', { name: 'Morning skincare' })).toBeChecked();
   await expect(other.getByRole('checkbox', { name: 'Morning skincare' })).toHaveCount(1); // no double samples
 
+  await other.getByLabel('Main').getByRole('button', { name: 'Today' }).tap();
   await other.getByRole('checkbox', { name: 'Call mom' }).tap();
   await expect.poll(() => server.rows('tasks')[0]!.done_on).not.toBeNull();
+  await page.getByLabel('Main').getByRole('button', { name: 'Today' }).tap();
   await show(page);
   await expect(page.getByRole('checkbox', { name: 'Call mom' })).toBeChecked();
   await second.close();

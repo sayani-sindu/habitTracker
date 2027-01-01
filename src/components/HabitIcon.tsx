@@ -25,7 +25,7 @@ export const HABIT_ICONS: Record<string, { Icon: LucideIcon; label: string }> = 
   brush: { Icon: Brush, label: 'Brush' },
 };
 
-export function HabitIcon({ name, size = 20 }: { name: string; size?: number }) {
+export function HabitIcon({ name, size = 17 }: { name: string; size?: number }) {
   const Icon = HABIT_ICONS[name]?.Icon ?? Sparkles;
   return <Icon size={size} aria-hidden />;
 }

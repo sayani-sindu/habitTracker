@@ -10,8 +10,8 @@ import { listDoneDays, listHabits } from './data/habits';
 import { listNotes } from './data/notes';
 import { listTasks } from './data/tasks';
 import { addDays, formatShort, startOfWeek } from './domain/dates';
-import { isDueOn, isPausedOn, type DoneDays } from './domain/habits';
-import { todayTasks, tomorrowTasks, type Task } from './domain/tasks';
+import { isPausedOn, type DoneDays } from './domain/habits';
+import { tomorrowTasks, type Task } from './domain/tasks';
 import { useSpace } from './hooks/useSpace';
 import { useSync } from './hooks/useSync';
 import { useToday } from './hooks/useToday';
@@ -58,66 +58,42 @@ export function App({ user, onLoggedOut }: Props) {
   const habits = allHabits.filter((h) => h.deletedAt === null);
   const doneDays = (id: string) => data?.days.get(id) ?? NO_DAYS;
 
-  if (page?.kind === 'new-habit') {
-    return (
-      <div className="app">
-        <HabitForm space={space} today={today} onClose={() => setPage(null)} />
-      </div>
-    );
-  }
-  if (page?.kind === 'settings') {
-    return (
-      <div className="app">
-        <SettingsScreen
-          user={user}
-          sync={sync}
-          today={today}
-          notify={notify}
-          onBack={() => setPage(null)}
-          onLoggedOut={onLoggedOut}
-        />
-        <Toast message={toast} onClose={() => setToast(null)} />
-      </div>
-    );
-  }
-  const habit = page ? habits.find((h) => h.id === page.id) : undefined;
-  if (page && habit) {
-    return (
-      <div className="app">
-        {page.kind === 'edit-habit' ? (
-          <HabitForm
-            habit={habit}
-            space={space}
-            today={today}
-            onClose={() => setPage({ kind: 'habit', id: habit.id })}
-          />
-        ) : (
-          <HabitDetail
-            habit={habit}
-            done={doneDays(habit.id)}
-            today={today}
-            back={TITLES[tab]}
-            notify={notify}
-            onBack={() => setPage(null)}
-            onEdit={() => setPage({ kind: 'edit-habit', id: habit.id })}
-          />
-        )}
-      </div>
-    );
-  }
+  const habit = page && 'id' in page ? habits.find((h) => h.id === page.id) : undefined;
+  const openPage =
+    page?.kind === 'new-habit' ? (
+      <HabitForm space={space} today={today} onClose={() => setPage(null)} />
+    ) : page?.kind === 'settings' ? (
+      <SettingsScreen
+        user={user}
+        sync={sync}
+        today={today}
+        notify={notify}
+        onBack={() => setPage(null)}
+        onLoggedOut={onLoggedOut}
+      />
+    ) : page?.kind === 'edit-habit' && habit ? (
+      <HabitForm
+        habit={habit}
+        space={space}
+        today={today}
+        onClose={() => setPage({ kind: 'habit', id: habit.id })}
+      />
+    ) : habit ? (
+      <HabitDetail
+        habit={habit}
+        done={doneDays(habit.id)}
+        today={today}
+        back={TITLES[tab]}
+        notify={notify}
+        onBack={() => setPage(null)}
+        onEdit={() => setPage({ kind: 'edit-habit', id: habit.id })}
+      />
+    ) : null;
 
-  const planned = todayTasks(tasks, space, today);
-  const due = habits.filter((h) => isDueOn(h, doneDays(h.id), today));
-  const total = planned.length + due.length;
-  const done =
-    planned.filter((t) => t.doneOn !== null).length + due.filter((h) => doneDays(h.id).has(today)).length;
   const tomorrow = addDays(today, 1);
 
   const header = {
-    today: {
-      detail: total ? `${formatShort(today)}, ${done} of ${total} done` : formatShort(today),
-      progress: total ? done / total : 0,
-    },
+    today: { detail: formatShort(today) },
     tomorrow: { detail: `${formatShort(tomorrow)}, ${tomorrowTasks(tasks, space, today).length} planned` },
     habits: { detail: `${habits.filter((h) => !isPausedOn(h, today)).length} active` },
     history: { detail: `Week of ${formatShort(startOfWeek(today)).slice(4)}` },
@@ -135,42 +111,54 @@ export function App({ user, onLoggedOut }: Props) {
   };
 
   return (
-    <div className="app">
-      <Header
-        title={TITLES[tab]}
-        {...header}
-        space={space}
-        sync={sync.state}
-        onSpace={setSpace}
-        onSettings={() => setPage({ kind: 'settings' })}
+    <div className="app" data-page={openPage !== null}>
+      <TabBar
+        tab={tab}
+        onTab={(next) => {
+          setTab(next);
+          setPage(null);
+        }}
       />
-      {sync.state === 'offline' ? (
-        <p className="offline" role="status"><CloudOff size={16} aria-hidden /> Offline. Changes will sync later.</p>
-      ) : null}
-      <main className="content" key={`${space}-${tab}`}>
-        {data === undefined ? (
-          sync.ready ? null : <p className="hint">Getting your data…</p>
-        ) : tab === 'today' ? (
-          <TodayScreen {...screenProps} onLater={(task) => setSheet({ kind: 'later', task })} />
-        ) : tab === 'tomorrow' ? (
-          <TomorrowScreen {...screenProps} />
-        ) : tab === 'habits' ? (
-          <HabitsScreen
-            habits={habits}
-            doneDays={doneDays}
-            today={today}
-            onOpen={screenProps.onHabit}
-            onNew={() => setPage({ kind: 'new-habit' })}
-          />
-        ) : (
-          <HistoryScreen {...screenProps} habits={allHabits} notes={data.notes} />
+      <div className="pane">
+        {openPage ?? (
+          <>
+            <Header
+              title={TITLES[tab]}
+              {...header}
+              space={space}
+              sync={sync.state}
+              onSpace={setSpace}
+              onSettings={() => setPage({ kind: 'settings' })}
+            />
+            {sync.state === 'offline' ? (
+              <p className="offline" role="status"><CloudOff size={16} aria-hidden /> Offline. Changes will sync later.</p>
+            ) : null}
+            <main className="content" data-tab={tab} key={`${space}-${tab}`}>
+              {data === undefined ? (
+                sync.ready ? null : <p className="hint">Getting your data…</p>
+              ) : tab === 'today' ? (
+                <TodayScreen {...screenProps} onHabits={() => setTab('habits')} onLater={(task) => setSheet({ kind: 'later', task })} />
+              ) : tab === 'tomorrow' ? (
+                <TomorrowScreen {...screenProps} />
+              ) : tab === 'habits' ? (
+                <HabitsScreen
+                  habits={habits}
+                  doneDays={doneDays}
+                  today={today}
+                  onOpen={screenProps.onHabit}
+                  onNew={() => setPage({ kind: 'new-habit' })}
+                />
+              ) : (
+                <HistoryScreen {...screenProps} habits={allHabits} notes={data.notes} />
+              )}
+            </main>
+            {tab === 'today' || tab === 'tomorrow' ? (
+              <AddBox key={tab} space={space} today={today} defaultDate={tab === 'today' ? today : tomorrow} notify={notify} />
+            ) : null}
+          </>
         )}
-      </main>
-      <Toast message={toast} onClose={() => setToast(null)} />
-      {tab === 'today' || tab === 'tomorrow' ? (
-        <AddBox key={tab} space={space} today={today} defaultDay={tab} notify={notify} />
-      ) : null}
-      <TabBar tab={tab} onTab={setTab} />
+        <Toast message={toast} onClose={() => setToast(null)} />
+      </div>
       {sheet?.kind === 'edit' ? (
         <EditTaskSheet task={sheet.task} notify={notify} onClose={() => setSheet(null)} />
       ) : null}

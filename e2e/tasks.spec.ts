@@ -25,9 +25,12 @@ test('adds several tasks in a row, ticks, unticks and survives a reload', async 
   await add(page, 'Buy groceries');
   const box = page.getByRole('checkbox', { name: 'Pay phone bill' });
   await box.tap();
-  await expect(page.getByText('Fri 1 Jan, 1 of 2 done')).toBeVisible();
+  await expect(page.getByText('1 of 2 done')).toBeVisible();
   await page.reload();
   await expect(box).toBeChecked();
+  await expect
+    .poll(() => page.locator('.progress').evaluate((el) => el.firstElementChild!.clientWidth / el.clientWidth))
+    .toBeCloseTo(0.5, 1);
   await shot(page, 'today');
   await box.tap();
   await expect(page.getByText('0 of 2 done')).toBeVisible();
@@ -52,7 +55,7 @@ test('tomorrow becomes today at midnight, then a leftover that can be moved or d
   await expect(page.getByText('Update tracker')).toHaveCount(0);
 
   await page.clock.fastForward('15:01:00');
-  await expect(page.getByText('Sat 2 Jan, 0 of 2 done')).toBeVisible();
+  await expect(page.getByText('0 of 2 done')).toBeVisible();
 
   await expect(page.getByLabel('Add to').getByRole('button', { name: 'Today' })).toHaveAttribute('aria-pressed', 'true');
 
@@ -102,4 +105,24 @@ test('fits 390 x 844, with big enough tap targets and input text', async ({ page
   await checkLayout(page);
   await page.getByRole('button', { name: /^Edit A very long/ }).tap();
   await checkLayout(page);
+});
+
+test('adds a task to any date', async ({ page }) => {
+  await page.getByLabel('New task').fill('Renew insurance');
+  await shot(page, 'typing');
+  await checkLayout(page);
+  await page.getByRole('button', { name: 'Pick a date' }).tap();
+  await expect(page.getByRole('button', { name: 'Previous month' })).toBeDisabled();
+  await checkLayout(page);
+  await page.getByRole('button', { name: 'Next month' }).tap();
+  await page.getByRole('button', { name: 'Sun 14 Feb' }).tap();
+  await expect(page.getByRole('button', { name: 'Change date, Sun 14 Feb' })).toBeVisible();
+  await expect(page.getByLabel('New task')).toHaveValue('Renew insurance');
+  await page.getByLabel('New task').press('Enter');
+  await expect(page.getByText('Added to Sun 14 Feb')).toBeVisible();
+  await expect(page.getByText('Renew insurance')).toHaveCount(0);
+
+  await page.getByLabel('Main').getByRole('button', { name: 'Tomorrow' }).tap();
+  await expect(page.getByText('Renew insurance')).toBeVisible();
+  await expect(page.getByText('Sun 14 Feb', { exact: true })).toBeVisible();
 });

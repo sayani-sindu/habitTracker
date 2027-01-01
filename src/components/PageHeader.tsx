@@ -6,7 +6,7 @@ export function PageHeader({ back, title, detail, onBack }: Props) {
   return (
     <header className="header page-header">
       <button type="button" onClick={onBack}>
-        <ChevronLeft size={20} aria-hidden />
+        <ChevronLeft size={17} aria-hidden />
         {back}
       </button>
       <h1>{title}</h1>

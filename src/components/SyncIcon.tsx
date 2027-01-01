@@ -14,7 +14,7 @@ export function SyncIcon({ state }: { state: Sync['state'] }) {
   const { Icon, label } = STATES[state];
   return (
     <span className="sync-icon" role="img" aria-label={label}>
-      <Icon size={22} aria-hidden />
+      <Icon size={18} aria-hidden />
     </span>
   );
 }

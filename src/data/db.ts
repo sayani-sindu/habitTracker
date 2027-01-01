@@ -44,6 +44,15 @@ db.version(4).stores({
   safetyCopies: 'id',
 });
 
+/** A device that was logged out is empty. Safe for an existing account: the server's copies win. */
+export async function ensureSamples(): Promise<void> {
+  await db.transaction('rw', db.tables, async (tx) => {
+    if (await db.habits.count()) return;
+    await addSamples(tx);
+    await queueAll(tx);
+  });
+}
+
 /** Queues everything already on the device, so the first login sends it to the server. */
 async function queueAll(tx: Transaction) {
   for (const table of ['tasks', 'habits', 'habitLogs', 'notes'] as const) {

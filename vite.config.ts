@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // Browser tests get their own cache, so they never clash with `npm run dev` or a build.
+  cacheDir: process.env.E2E ? 'node_modules/.vite-e2e' : undefined,
   plugins: [
     react(),
     VitePWA({

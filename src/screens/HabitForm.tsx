@@ -64,7 +64,7 @@ export function HabitForm({ habit, space, today, onClose }: Props) {
           void save();
         }}
       >
-        <div className="content">
+        <div className="content narrow">
           <label className="field">
             Name
             <input

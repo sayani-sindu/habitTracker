@@ -18,6 +18,7 @@ test('logs ticks by day, with notes kept apart for each space', async ({ page })
   await tab(page, 'Today');
   await add(page, 'Laundry');
   await page.getByRole('checkbox', { name: 'Laundry' }).tap();
+  await tab(page, 'Habits');
   await page.getByRole('checkbox', { name: 'Night skincare' }).tap();
   await tab(page, 'History');
   const note = page.getByLabel('Note for Today, Thu 31 Dec');
@@ -31,6 +32,7 @@ test('logs ticks by day, with notes kept apart for each space', async ({ page })
   await tab(page, 'Today');
   await add(page, 'Pay phone bill');
   await page.getByRole('checkbox', { name: 'Pay phone bill' }).tap();
+  await tab(page, 'Habits');
   await page.getByRole('checkbox', { name: 'Morning skincare' }).tap();
   await tab(page, 'History');
   await page.reload();
@@ -52,6 +54,7 @@ test('logs ticks by day, with notes kept apart for each space', async ({ page })
 test('unticks with undo, and keeps ticks of a deleted habit', async ({ page }) => {
   await add(page, 'Laundry');
   await page.getByRole('checkbox', { name: 'Laundry' }).tap();
+  await tab(page, 'Habits');
   await page.getByRole('checkbox', { name: 'Night skincare' }).tap();
   await page.clock.fastForward('24:00:00');
   await tab(page, 'History');

@@ -32,7 +32,7 @@ export function HabitDetail({ habit, done, today, back, notify, onBack, onEdit }
         detail={paused ? `${schedule}, paused` : schedule}
         onBack={onBack}
       />
-      <main className="content">
+      <main className="content habit-page">
         <div className="stats">
           <div data-colour="teal">
             <strong>{currentStreak(habit, done, today)}</strong>

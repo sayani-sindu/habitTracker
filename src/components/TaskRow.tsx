@@ -22,7 +22,7 @@ export function Tick({ task, today, onToggle }: TickProps) {
       aria-label={task.title}
       onClick={() => (onToggle ? onToggle() : void setTaskDone(task.id, done ? null : today))}
     >
-      <span>{done ? <Check size={16} strokeWidth={3} aria-hidden /> : null}</span>
+      <span>{done ? <Check size={12} strokeWidth={3} aria-hidden /> : null}</span>
     </button>
   );
 }
@@ -41,7 +41,7 @@ export function TaskRow({ task, today, onToggle, showDate, hideReminder, onEdit 
         {showDate ? <small>{formatShort(task.date)}</small> : null}
         {task.remindAt && !hideReminder ? (
           <small>
-            <Bell size={13} aria-hidden /> {formatTime(task.remindAt)}
+            <Bell size={11} aria-hidden /> {formatTime(task.remindAt)}
           </small>
         ) : null}
       </button>

@@ -17,6 +17,8 @@ export class FakeServer {
   /** False makes every request fail, as if the connection dropped. */
   up = true;
   sessionRevoked = false;
+  /** What registering does: open the account, ask for confirmation, or refuse. */
+  signUp: 'open' | 'confirm' | 'closed' = 'open';
 
   rows = (table: string) => [...(this.tables.get(table)?.values() ?? [])];
 
@@ -54,6 +56,10 @@ export class FakeServer {
         ? (request.postDataJSON() as { password: string }).password !== PASSWORD
         : this.sessionRevoked;
       return wrong ? reply(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'no' }) : reply(200, session());
+    }
+    if (url.pathname === '/auth/v1/signup') {
+      if (this.signUp === 'closed') return reply(422, { code: 'signup_disabled', error_code: 'signup_disabled', msg: 'no' });
+      return reply(200, this.signUp === 'open' ? session() : session().user);
     }
     if (url.pathname.startsWith('/auth/')) return reply(204);
 

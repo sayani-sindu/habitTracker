@@ -224,11 +224,9 @@ export function weekProgress(habit: Habit, done: DoneDays, date: DateKey): strin
   return period?.unit === 'week' ? `${countIn(done, period.start, period.end)} of ${period.target}` : null;
 }
 
-/** The small text under a habit on Today and Tomorrow. */
+/** The small text under a habit, such as "Daily, 10:00 pm". */
 export function dueDetail(habit: Habit, done: DoneDays, date: DateKey): string {
-  const parts: string[] = [];
-  const progress = weekProgress(habit, done, date);
-  if (progress) parts.push(`${progress} this week`);
+  const parts = [describeSchedule(currentSchedule(habit))];
   const period = periodOn(habit, date);
   if (period?.unit === 'month' && period.start < date && !done.has(date)) {
     parts.push(`Due since ${formatShort(period.start)}`);

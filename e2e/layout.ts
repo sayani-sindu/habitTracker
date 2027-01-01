@@ -5,7 +5,7 @@ export async function checkLayout(page: Page) {
   const bad = await page.evaluate(() => {
     const out: string[] = [];
     if (document.documentElement.scrollWidth > innerWidth) out.push('page scrolls sideways');
-    for (const el of document.querySelectorAll<HTMLElement>('button, input, select, textarea')) {
+    for (const el of document.querySelectorAll<HTMLElement>('button, input, select, textarea, a')) {
       const r = el.getBoundingClientRect();
       if (!r.width) continue;
       const name = el.getAttribute('aria-label') || el.textContent || el.tagName;

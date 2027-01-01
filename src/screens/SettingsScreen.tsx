@@ -96,7 +96,7 @@ export function SettingsScreen({ user, sync, today, notify, onBack, onLoggedOut 
   return (
     <>
       <PageHeader back="Back" title="Settings" detail={user.email} onBack={onBack} />
-      <main className="content">
+      <main className="content narrow">
         <ul className="settings">
           <li>
             <button type="button" onClick={() => void sync.syncNow()}>
