@@ -183,6 +183,8 @@ function PrivacyPage() {
         <p>Your email address, and the tasks, habits, ticks and notes you add. Your password is handled by the login service and is never stored where Daybook can read it.</p>
         <h2>Where it is kept</h2>
         <p>On each device you log in on, and in a database run by Supabase, so your devices can stay in sync. The website itself is hosted by Vercel, which handles each visit to it, as any web host does.</p>
+        <h2>Notifications</h2>
+        <p>They are off until you turn them on in Settings. Then Daybook also keeps your time zone and a delivery address for that device. Messages are encrypted and travel through the service your device uses, such as Apple’s or Google’s. Turning them off or logging out removes the address.</p>
         <h2>Who can see it</h2>
         <p>Other users can’t. The database only hands over your records to your own login. Whoever runs Daybook has technical access to the database, so don’t use it for passwords or other secrets.</p>
         <h2>What Daybook doesn’t do</h2>

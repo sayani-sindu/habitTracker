@@ -162,3 +162,34 @@ create policy "Add own notes" on public.notes for insert to authenticated
 drop policy if exists "Change own notes" on public.notes;
 create policy "Change own notes" on public.notes for update to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- push_subscriptions: where to send notifications, one row for each device that turned them on.
+-- Not synced. The app saves it directly, and the `push` Edge Function reads it.
+create table if not exists public.push_subscriptions (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  endpoint text not null check (endpoint like 'https://%' and char_length(endpoint) <= 1000),
+  p256dh text not null check (char_length(p256dh) <= 200),
+  auth text not null check (char_length(auth) <= 100),
+  time_zone text not null check (char_length(time_zone) <= 100),
+  created_at timestamptz not null default now(),
+  primary key (user_id, endpoint)
+);
+
+alter table public.push_subscriptions enable row level security;
+revoke all on public.push_subscriptions from anon, authenticated;
+grant select, insert, update, delete on public.push_subscriptions to authenticated, service_role;
+
+drop policy if exists "Use own push_subscriptions" on public.push_subscriptions;
+create policy "Use own push_subscriptions" on public.push_subscriptions for all to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- push_keys: signs notifications. The Edge Function makes it on first use. Nobody else can read it.
+create table if not exists public.push_keys (
+  id int primary key check (id = 1),
+  public_key text not null,
+  private_key text not null
+);
+
+alter table public.push_keys enable row level security;
+revoke all on public.push_keys from anon, authenticated;
+grant select, insert, update on public.push_keys to service_role;

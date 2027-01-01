@@ -1,12 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CloudOff } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Header } from './components/Header';
 import { TabBar, type Tab } from './components/TabBar';
 import { Toast, type ToastMessage } from './components/Toast';
 import type { User } from './data/auth';
 import { deleteHabit, listDoneDays, listHabits, restoreHabit } from './data/habits';
 import { listNotes } from './data/notes';
+import { refreshPush } from './data/push';
 import { deleteTasks, listTasks, restoreTasks } from './data/tasks';
 import { weekSummary } from './domain/calendar';
 import { formatShort, type DateKey } from './domain/dates';
@@ -54,6 +55,8 @@ export function App({ user, onLoggedOut }: Props) {
   }, [space]);
   // Right after a switch this still holds the other space, so wait for the new one.
   const data = sync.ready && loaded?.space === space ? loaded : undefined;
+
+  useEffect(() => void refreshPush().catch(() => undefined), []);
 
   const notify = (text: string, undo?: () => void) => setToast({ id: Date.now(), text, undo });
   const tasks = data?.tasks ?? [];

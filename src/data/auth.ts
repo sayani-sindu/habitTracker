@@ -1,5 +1,6 @@
 import type { User as AccountUser } from '@supabase/supabase-js';
 import { ensureSamples } from './db';
+import { turnOffPush } from './push';
 import { clearDevice, getOwner, setOwner } from './sync';
 import { AUTH_STORAGE_KEY, supabase } from './supabase';
 
@@ -75,6 +76,7 @@ export async function register(email: string, password: string): Promise<User | 
 
 /** Logs out and removes this account's data from the device. */
 export async function logOut(): Promise<void> {
+  await turnOffPush().catch(() => undefined); // needs the login, so it comes first
   await endSession();
   await clearDevice();
 }

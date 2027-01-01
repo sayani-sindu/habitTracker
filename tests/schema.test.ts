@@ -8,7 +8,7 @@ const OTHER = '22222222-2222-2222-2222-222222222222';
 let db: PGlite;
 
 /** Runs SQL the way the Supabase API does: as a role, with the signed-in user's id. */
-async function as<T>(role: 'authenticated' | 'anon', user: string, sql: string): Promise<T[]> {
+async function as<T>(role: 'authenticated' | 'anon' | 'service_role', user: string, sql: string): Promise<T[]> {
   return db.transaction(async (tx) => {
     await tx.exec(`set local role ${role}; set local test.uid = '${user}'`);
     return (await tx.query<T>(sql)).rows;
@@ -24,12 +24,12 @@ beforeAll(async () => {
   db = new PGlite();
   // The parts of Supabase that the schema relies on, including its open default grants.
   await db.exec(`
-    create role anon; create role authenticated;
+    create role anon; create role authenticated; create role service_role bypassrls;
     create schema auth;
     create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
-    grant usage on schema auth, public to anon, authenticated;
+    grant usage on schema auth, public to anon, authenticated, service_role;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant all on sequences to anon, authenticated;
     insert into auth.users values ('${ME}'), ('${OTHER}');
@@ -43,7 +43,7 @@ it('has access rules on every table', async () => {
   const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(
     `select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'`,
   );
-  expect(rows.map((r) => r.relname).sort()).toEqual(['habit_logs', 'habits', 'notes', 'tasks']);
+  expect(rows.map((r) => r.relname).sort()).toEqual(['habit_logs', 'habits', 'notes', 'push_keys', 'push_subscriptions', 'tasks']);
   expect(rows.every((r) => r.relrowsecurity)).toBe(true);
 });
 
@@ -70,5 +70,21 @@ it('gives signed-out visitors nothing, and lets nobody erase rows', async () => 
   for (const table of ['tasks', 'habits', 'habit_logs', 'notes']) {
     await expect(as('anon', '', `select * from ${table}`)).rejects.toThrow(/permission denied/);
     await expect(as('authenticated', ME, `delete from ${table}`)).rejects.toThrow(/permission denied/);
+  }
+});
+
+it('keeps devices private, and the sending key away from everyone but the server', async () => {
+  const device = (user: string) => `insert into push_subscriptions (user_id, endpoint, p256dh, auth, time_zone)
+    values ('${user}', 'https://web.push.apple.com/x', 'a', 'b', 'Asia/Kolkata')`;
+  await as('authenticated', ME, device(ME));
+  await expect(as('authenticated', OTHER, device(ME))).rejects.toThrow(/row-level security/);
+  await as('authenticated', OTHER, 'delete from push_subscriptions');
+  expect(await as('authenticated', OTHER, 'select * from push_subscriptions')).toEqual([]);
+  expect(await as('service_role', '', 'select endpoint from push_subscriptions')).toHaveLength(1);
+
+  await as('service_role', '', `insert into push_keys values (1, 'public', 'private')`);
+  expect(await as('service_role', '', 'select * from push_keys')).toHaveLength(1);
+  for (const role of ['anon', 'authenticated'] as const) {
+    await expect(as(role, ME, 'select * from push_keys')).rejects.toThrow(/permission denied/);
   }
 });

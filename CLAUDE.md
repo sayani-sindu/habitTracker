@@ -17,6 +17,7 @@ Run all three checks before calling work done.
 - Only `src/data/` touches the database. Change synced records only through `write()` in `src/data/write.ts`, which saves on the phone and queues the change for the server.
 - Sync: newest `updatedAt` wins. The server schema and access rules are in `supabase/schema.sql`; a new saved field must be added there, in `src/domain/` and in the backup checks.
 - The app must open and work offline. Never wait for the network before showing or saving something.
+- Notifications: `src/data/push.ts` asks and saves the device, `public/push.js` shows them, and `supabase/functions/push` sends them. The user deploys that function in the Supabase dashboard.
 - Only public values go in `VITE_` variables. Tests never contact the real Supabase project.
 - Every record has a `space` (`work` or `personal`). Every query filters by it.
 - Editing a habit's schedule adds an entry to `schedules`; it never rewrites past days. Pauses are kept as date ranges.

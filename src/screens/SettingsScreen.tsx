@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Download, Undo2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { PageHeader } from '../components/PageHeader';
+import { PushSettings } from '../components/PushSettings';
 import { Sheet } from '../components/Sheet';
 import { syncLabel } from '../components/SyncIcon';
 import { logOut, type User } from '../data/auth';
@@ -106,6 +107,7 @@ export function SettingsScreen({ user, sync, today, notify, onLoggedOut }: Props
               <small>{syncLabel(sync.state)}</small>
             </button>
           </li>
+          <PushSettings notify={notify} onError={setError} />
           <li>
             <button type="button" onClick={() => void exportBackup()}>
               <span>

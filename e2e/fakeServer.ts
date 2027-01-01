@@ -17,6 +17,8 @@ export class FakeServer {
   /** False makes every request fail, as if the connection dropped. */
   up = true;
   sessionRevoked = false;
+  /** Devices with notifications on. */
+  devices: Record<string, string>[] = [];
   /** What registering does: open the account, ask for confirmation, or refuse. */
   signUp: 'open' | 'confirm' | 'closed' = 'open';
 
@@ -62,6 +64,15 @@ export class FakeServer {
       return reply(200, this.signUp === 'open' ? session() : session().user);
     }
     if (url.pathname.startsWith('/auth/')) return reply(204);
+
+    if (url.pathname === '/functions/v1/push') {
+      const { action } = request.postDataJSON() as { action: string };
+      return action === 'key' ? reply(200, { key: 'BAAA' }) : reply(200, { sent: this.devices.length, failed: [] });
+    }
+    if (url.pathname === '/rest/v1/push_subscriptions') {
+      this.devices = request.method() === 'DELETE' ? [] : [request.postDataJSON() as Record<string, string>];
+      return reply(request.method() === 'DELETE' ? 204 : 201);
+    }
 
     const name = url.pathname.replace('/rest/v1/', '');
     const table = this.tables.get(name) ?? new Map<string, Row>();
