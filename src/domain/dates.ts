@@ -45,6 +45,24 @@ export function daysInMonth(key: DateKey): DateKey[] {
   return Array.from({ length: count }, (_, i) => addDays(first, i));
 }
 
+/** 1 for 1 January, 365 (or 366) for 31 December. */
+export function dayOfYear(key: DateKey): number {
+  const date = parseDateKey(key);
+  // Rounded, because a clock change makes one day 23 or 25 hours long.
+  return Math.round((date.getTime() - new Date(date.getFullYear(), 0, 1).getTime()) / 86_400_000) + 1;
+}
+
+export const endOfYear = (key: DateKey): DateKey => `${key.slice(0, 4)}-12-31`;
+
+/** Whole weeks, Monday to Sunday, that cover the month containing `key`. */
+export function weeksOfMonth(key: DateKey): DateKey[] {
+  const first = startOfWeek(shiftMonth(key, 0));
+  const end = nextMonday(addDays(shiftMonth(key, 1), -1));
+  const days: DateKey[] = [];
+  for (let day = first; day < end; day = addDays(day, 1)) days.push(day);
+  return days;
+}
+
 export function msUntilNextDay(now: Date): number {
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   return next.getTime() - now.getTime();

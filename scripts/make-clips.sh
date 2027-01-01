@@ -2,6 +2,7 @@
 # Remakes the clips of the app in public/clips. Needs a Mac with the Xcode command line tools.
 set -e
 cd "$(dirname "$0")/.."
+rm -rf node_modules/.clips/*/ # clips that no longer exist
 SHOTS=1 npx playwright test clips.shots
 tool=node_modules/.clips/make-clip
 [ "$tool" -nt scripts/make-clip.swift ] || swiftc -O scripts/make-clip.swift -o "$tool"

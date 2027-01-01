@@ -14,8 +14,9 @@ export const QUESTIONS: { title: string; items: Question[] }[] = [
   {
     title: 'Tasks and habits',
     items: [
-      { q: 'What happens to tasks I don’t finish?', a: 'The next day they appear at the top of Today. Choose Today to keep going, Later to pick another date, or Drop to let it go.' },
-      { q: 'I forgot to tick a habit yesterday. Can I fix it?', a: 'Yes. Open the habit and tap the day on its calendar. Your streak updates straight away.' },
+      { q: 'What happens to tasks I don’t finish?', a: 'The next day they appear on your Tasks page as left over. Choose Today to keep going, Later to pick another date, or Drop to let it go.' },
+      { q: 'I forgot to tick a habit yesterday. Can I fix it?', a: 'Yes. Open yesterday in Calendar and tick it there. Your streak updates straight away.' },
+      { q: 'How does Daily savings work?', a: 'Tap New task and choose Daily savings. You save ₹1 on 1 January and ₹1 more each day, up to ₹365 on 31 December. Start later in the year and it begins at that day’s amount. Daybook reminds you with a task each day. It doesn’t hold or move any money.' },
       { q: 'Will a holiday break my streak?', a: 'Not if you pause the habit first. Paused days don’t count against you.' },
       { q: 'Can I get work tasks out of sight?', a: 'Yes. Tap Personal at the top and you’ll only see personal things. Daybook reopens in the space you used last.' },
     ],

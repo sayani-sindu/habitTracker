@@ -71,6 +71,7 @@ class Film {
       dot.id = 'pointer';
       dot.style.cssText = 'position:fixed;z-index:99;width:30px;height:30px;margin:-15px;border-radius:50%;background:#242424;opacity:.28;border:2px solid #fff;pointer-events:none';
       document.body.append(dot);
+      Object.assign(window, { pointer: dot }); // kept, as closing a panel removes what is inside it
     });
     await this.point(this.at.x, this.at.y);
     await this.hold(900);
@@ -79,7 +80,8 @@ class Film {
   private async point(x: number, y: number, pressed = false) {
     this.at = { x, y };
     await this.page.evaluate(([px, py, down]) => {
-      const dot = document.getElementById('pointer')!;
+      const dot = (window as unknown as { pointer: HTMLElement }).pointer;
+      (document.querySelector('dialog[open]') ?? document.body).append(dot); // an open panel covers everything else
       Object.assign(dot.style, { left: `${px}px`, top: `${py}px`, transform: down ? 'scale(.7)' : 'none', opacity: down ? '.5' : '.28' });
     }, [x, y, pressed] as const);
   }
@@ -126,19 +128,19 @@ class Film {
   async end(name: string) {
     await this.hold(1600);
     writeFileSync(`${this.folder}/frames.txt`, this.frames.join('\n'));
-    await this.page.evaluate(() => document.getElementById('pointer')!.remove());
+    await this.page.evaluate(() => document.getElementById('pointer')?.remove());
     await this.page.screenshot({ path: `public/clips/${name}.jpg`, type: 'jpeg', quality: 80, animations: 'disabled' });
   }
 }
 
 const PHONE = { width: 390, height: 720 };
-type Tools = { page: Page; film: Film; tab: (name: string) => Locator; box: (name: string) => Locator; input: Locator };
+type Tools = { page: Page; film: Film; tab: (name: string) => Locator; box: (name: string) => Locator; input: Locator; add: Locator };
 
 const CLIPS: { name: string; size: { width: number; height: number }; play: (t: Tools) => Promise<void> }[] = [
   {
     name: 'tour', size: { width: 1120, height: 680 },
-    play: async ({ page, film, tab, box, input }) => {
-      await film.tap(input, 300);
+    play: async ({ page, film, add, tab, box, input }) => {
+      await film.tap(add, 300);
       await film.type(input, 'Book dentist');
       await film.enter(input);
       await film.tap(page.getByRole('region', { name: /Unfinished: Call/ }).getByRole('button', { name: 'Today', exact: true }));
@@ -146,7 +148,7 @@ const CLIPS: { name: string; size: { width: number; height: number }; play: (t: 
       await film.tap(tab('Habits'));
       await film.tap(box('Morning walk'));
       await film.tap(box('Read ten pages'), 1100);
-      await film.tap(tab('History'), 1800);
+      await film.tap(tab('Calendar'), 1800);
     },
   },
   {
@@ -159,13 +161,12 @@ const CLIPS: { name: string; size: { width: number; height: number }; play: (t: 
   },
   {
     name: 'plan', size: PHONE,
-    play: async ({ page, film, tab, input }) => {
-      await film.tap(input, 250);
+    play: async ({ page, film, add, input }) => {
+      await film.tap(add, 300);
       await film.type(input, 'Renew passport');
       await film.tap(page.getByRole('button', { name: 'Pick a date' }), 700);
       await film.tap(page.getByRole('button', { name: 'Fri 22 Jan' }), 600);
-      await film.enter(input, 1000);
-      await film.tap(tab('Tomorrow'), 1200);
+      await film.tap(page.getByRole('button', { name: 'Add task' }), 1000);
     },
   },
   {
@@ -178,10 +179,10 @@ const CLIPS: { name: string; size: { width: number; height: number }; play: (t: 
     },
   },
   {
-    name: 'history', size: PHONE,
+    name: 'calendar', size: PHONE,
     play: async ({ page, film, tab, box }) => {
       await film.tap(box('Buy groceries'), 500);
-      await film.tap(tab('History'), 1200);
+      await film.tap(tab('Calendar'), 1200);
       const note = page.getByLabel(/^Note for Today/);
       await film.tap(note, 250);
       await film.type(note, 'Quiet day. Good walk.');
@@ -210,7 +211,7 @@ for (const { name, size, play } of CLIPS) {
     const film = new Film(page, name);
     await film.start();
     await play({
-      page, film, input: page.getByLabel('New task'),
+      page, film, input: page.getByLabel('Task', { exact: true }), add: page.getByRole('button', { name: 'New task' }),
       tab: (label) => page.getByLabel('Main').getByRole('button', { name: label }),
       box: (label) => page.getByRole('checkbox', { name: label }),
     });

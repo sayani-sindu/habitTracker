@@ -2,7 +2,7 @@ import Dexie, { type EntityTable, type Transaction } from 'dexie';
 import type { BackupData } from '../domain/backup';
 import { toDateKey } from '../domain/dates';
 import type { Habit, HabitLog } from '../domain/habits';
-import type { DayNote } from '../domain/history';
+import type { DayNote } from '../domain/calendar';
 import type { Task } from '../domain/tasks';
 import { sampleHabits } from './samples';
 import type { TableName } from './write';

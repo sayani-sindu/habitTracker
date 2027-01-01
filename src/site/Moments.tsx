@@ -1,13 +1,13 @@
-import { CalendarDays, Flame, History, Sunrise } from 'lucide-react';
+import { CalendarDays, Flame, PencilLine, Sunrise } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Clip } from './Clip';
 import { Photo } from './Photo';
 
 const MOMENTS = [
   { Icon: Sunrise, title: 'In the morning', text: 'Daybook shows what you didn’t finish yesterday. Do it today, move it to later or drop it.', clip: 'morning', photo: 'morning', alt: 'A woman drinking from a mug by a bright window', label: 'A task left from yesterday is moved to today' },
-  { Icon: CalendarDays, title: 'When something comes up', text: 'Type it and press Enter. Put it on today, tomorrow or any date you pick.', clip: 'plan', photo: 'writing', alt: 'Hands writing in a notebook next to coffee and a croissant', label: 'A task is typed and given a date next week' },
+  { Icon: CalendarDays, title: 'When something comes up', text: 'Tap New task and type it. Put it on today, tomorrow or any date you pick.', clip: 'plan', photo: 'writing', alt: 'Hands writing in a notebook next to coffee and a croissant', label: 'A task is typed and given a date next week' },
   { Icon: Flame, title: 'When you’ve done it', text: 'Tick your habits and watch the streaks grow. Forgot a day? Correct it on the calendar.', clip: 'habits', photo: 'run', alt: 'A man running on a road through a green forest', label: 'Two habits are ticked and one is opened to show its calendar' },
-  { Icon: History, title: 'At the end of the day', text: 'Look back at what you finished, and leave yourself a short note.', clip: 'history', photo: 'planner', alt: 'A woman at a table with a mug, writing in her journal', label: 'A note is added to today in History' },
+  { Icon: PencilLine, title: 'At the end of the day', text: 'Open the day in your calendar, see what you finished, and leave yourself a short note.', clip: 'calendar', photo: 'planner', alt: 'A woman at a table with a mug, writing in her journal', label: 'A note is added to today in the calendar' },
 ];
 
 /** Four parts of a day, each with a recording of the app. */

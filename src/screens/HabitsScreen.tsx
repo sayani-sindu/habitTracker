@@ -1,6 +1,7 @@
-import { Check, Flame, Plus } from 'lucide-react';
+import { Flame, Trash2 } from 'lucide-react';
 import { HabitIcon } from '../components/HabitIcon';
-import { setHabitDone } from '../data/habits';
+import { HabitTick } from '../components/HabitTick';
+import { Overview } from '../components/Overview';
 import type { DateKey } from '../domain/dates';
 import {
   currentStreak, dueDetail, isDueOn, isPausedOn, streakUnit, weekProgress, type DoneDays, type Habit,
@@ -10,11 +11,13 @@ type Props = {
   habits: Habit[];
   doneDays: (habitId: string) => DoneDays;
   today: DateKey;
+  /** Habits kept so far this week, out of those that could have been. */
+  week: { kept: number; due: number };
   onOpen: (id: string) => void;
-  onNew: () => void;
+  onDelete: (habit: Habit) => void;
 };
 
-export function HabitsScreen({ habits, doneDays, today, onOpen, onNew }: Props) {
+export function HabitsScreen({ habits, doneDays, today, week, onOpen, onDelete }: Props) {
   const active = habits.filter((h) => !isPausedOn(h, today));
   const due = active.filter((h) => isDueOn(h, doneDays(h.id), today));
   const notDue = active.filter((h) => !due.includes(h));
@@ -42,18 +45,10 @@ export function HabitsScreen({ habits, doneDays, today, onOpen, onNew }: Props) 
             </em>
           ) : null}
         </button>
-        {kind === 'due' ? (
-          <button
-            type="button"
-            className="habit-tick"
-            role="checkbox"
-            aria-checked={days.has(today)}
-            aria-label={habit.name}
-            onClick={() => void setHabitDone(habit, today, !days.has(today))}
-          >
-            <span>{days.has(today) ? <Check size={13} strokeWidth={3} aria-hidden /> : null}</span>
-          </button>
-        ) : null}
+        <button type="button" className="delete" aria-label={`Delete ${habit.name}`} onClick={() => onDelete(habit)}>
+          <Trash2 size={17} aria-hidden />
+        </button>
+        {kind === 'due' ? <HabitTick habit={habit} date={today} done={days.has(today)} /> : null}
       </li>
     );
   };
@@ -68,13 +63,22 @@ export function HabitsScreen({ habits, doneDays, today, onOpen, onNew }: Props) 
 
   return (
     <>
-      {habits.length ? null : <p className="hint">No habits here yet.</p>}
-      {group('Due today', due, 'due')}
-      {group('Not due today', notDue, 'later')}
-      {group('Paused', paused, 'paused')}
-      <button type="button" className="primary new-habit" onClick={onNew}>
-        <Plus size={16} aria-hidden /> New habit
-      </button>
+      {habits.length ? (
+        <div className="side">
+          <Overview
+            counts={[
+              { name: 'Today', word: 'done', none: 'None due', done: due.filter((h) => doneDays(h.id).has(today)).length, total: due.length },
+              { name: 'This week', word: 'kept', none: 'None yet', done: week.kept, total: week.due },
+            ]}
+          />
+        </div>
+      ) : null}
+      <div className="lists">
+        {habits.length ? null : <p className="hint">No habits here yet. Use New habit to add one.</p>}
+        {group('Due today', due, 'due')}
+        {group('Not due today', notDue, 'later')}
+        {group('Paused', paused, 'paused')}
+      </div>
     </>
   );
 }

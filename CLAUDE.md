@@ -25,6 +25,7 @@ Run all three checks before calling work done.
 - Deletes are soft (`deletedAt`) so they can be undone and, later, synced.
 - Tap targets are at least 44px and input text at least 16px.
 - Support phones, tablets and computers. `src/styles.css` is the phone layout, `src/wide.css` adds wider ones and `src/site/site.css` is the website. Check new screens at the sizes in `e2e/website.spec.ts`.
-- Habits are listed and ticked only in the Habits tab. Today just counts them.
+- Tabs are Tasks, Habits, Calendar and Settings. Habits are ticked in Habits or on a day in Calendar. Tasks shows only task data and Habits only habit data.
+- A daily task is saved as one task for each day, with the id `series:date`. Lists show later days of a series as one line.
 - The website describes only features that are built, with no invented reviews or numbers of users. Update its Help and Privacy pages when behaviour or data handling changes. Animations stop by themselves, recordings have a pause button, and both stay still when the visitor prefers reduced motion.
 - Flat colours only, no gradients. Use the variables in `src/styles.css`.

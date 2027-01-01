@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown, CloudOff, Flame, History, Layers, Menu, Sunrise, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, CloudOff, Flame, Layers, ListTodo, Menu, Sunrise, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Brand } from '../components/Brand';
 import { Link } from '../components/Link';
@@ -8,10 +8,10 @@ import { scrollToHash } from '../hooks/usePath';
 import { Notebook } from './Drawings';
 
 const PRODUCT = [
-  { href: '/features#tasks', Icon: CalendarDays, colour: 'teal', title: 'Tasks', text: 'For today or any date' },
+  { href: '/features#tasks', Icon: ListTodo, colour: 'teal', title: 'Tasks', text: 'For today or any date' },
   { href: '/features#leftovers', Icon: Sunrise, colour: 'amber', title: 'Leftovers', text: 'Nothing quietly disappears' },
   { href: '/features#habits', Icon: Flame, colour: 'coral', title: 'Habits', text: 'Schedules and streaks' },
-  { href: '/features#history', Icon: History, colour: 'purple', title: 'History', text: 'What you did, day by day' },
+  { href: '/features#calendar', Icon: CalendarDays, colour: 'purple', title: 'Calendar', text: 'Every day at a glance' },
   { href: '/features#spaces', Icon: Layers, colour: 'teal', title: 'Work and Personal', text: 'Two separate spaces' },
   { href: '/features#sync', Icon: CloudOff, colour: 'purple', title: 'Offline and sync', text: 'On all your devices' },
 ];

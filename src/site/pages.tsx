@@ -21,10 +21,11 @@ function FeaturesPage() {
     <SiteLayout title="Features | Daybook">
       <PageTop title="Everything Daybook does">A planner and a habit tracker that stay out of your way.</PageTop>
       <Row id="tasks" title="Add a task in seconds" colour="teal" picture={<Clip name="plan" frame="phone" label="A task is typed and given a date next week" />}>
-        <p>Type, press Enter and type the next one. The box stays ready, so you can empty your head in one go.</p>
+        <p>Tap New task, type it and choose a day. Add one after another to empty your head in one go.</p>
         <ul>
           <li>Put tasks on today, tomorrow or any later date</li>
-          <li>See everything coming up in one list</li>
+          <li>See today, tomorrow and everything after that on one page</li>
+          <li>Repeat a task every day, or save ₹1 more each day until the end of the year</li>
           <li>Rename it, move it to another day or delete it with undo</li>
         </ul>
       </Row>
@@ -54,18 +55,18 @@ function FeaturesPage() {
           <HabitWeek />
         </div>
       </section>
-      <Row id="history" title="A record of what you did" colour="purple" picture={<Clip name="history" frame="phone" label="A note is added to today in History" />}>
-        <p>Every tick is kept under its day. On the weeks that feel like nothing happened, this is where you check.</p>
+      <Row id="calendar" title="Your month at a glance" colour="purple" picture={<Clip name="calendar" frame="phone" label="A note is added to today in the calendar" />}>
+        <p>See your tasks and habits on each day, both what’s planned and what you’ve done. Tap a day to open it.</p>
         <ul>
           <li>Tasks done and habits kept this week</li>
           <li>A short note for each day</li>
-          <li>Ticked something by mistake? Untick it here</li>
+          <li>Forgot to tick something? Go back to that day and do it</li>
         </ul>
       </Row>
       <Row id="spaces" title="Work and Personal, kept apart" colour="teal" picture={<Clip name="spaces" frame="phone" label="Switching from Personal to Work, which turns blue, and back" />}>
         <p>Two spaces that never mix. Work is blue and Personal is burgundy, so one look tells you where you are.</p>
         <ul>
-          <li>Each space has its own tasks, habits and history</li>
+          <li>Each space has its own tasks, habits and calendar</li>
           <li>Switch with one tap</li>
           <li>Daybook reopens where you left off</li>
         </ul>

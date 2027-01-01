@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Sheet } from '../components/Sheet';
-import { deleteTask, editTask, restoreDeleted } from '../data/tasks';
+import { editTask } from '../data/tasks';
 import type { Task } from '../domain/tasks';
 
-type Props = { task: Task; notify: (text: string, undo?: () => void) => void; onClose: () => void };
+type Props = { task: Task; onDelete: (task: Task) => void; onClose: () => void };
 
-export function EditTaskSheet({ task, notify, onClose }: Props) {
+export function EditTaskSheet({ task, onDelete, onClose }: Props) {
   const [title, setTitle] = useState(task.title);
   const [date, setDate] = useState(task.date);
   const [remindAt, setRemindAt] = useState(task.remindAt ?? '');
@@ -37,9 +37,8 @@ export function EditTaskSheet({ task, notify, onClose }: Props) {
         <button
           type="button"
           className="danger"
-          onClick={async () => {
-            await deleteTask(task.id);
-            notify('Task deleted', () => void restoreDeleted(task.id));
+          onClick={() => {
+            onDelete(task);
             onClose();
           }}
         >

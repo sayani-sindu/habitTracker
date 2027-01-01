@@ -1,6 +1,6 @@
 import { PASSWORD, USER } from './fakeServer';
 import { expect, test } from './fixtures';
-import { checkLayout } from './layout';
+import { addTask, checkLayout } from './layout';
 
 const SIZES = [
   { width: 360, height: 740 }, { width: 390, height: 844 }, { width: 768, height: 1024 },
@@ -56,9 +56,9 @@ test.describe('signed out', () => {
     await checkLayout(page);
     await expect(page.locator('.menu-panel').getByRole('link', { name: 'Log in' })).toBeVisible();
     await page.screenshot({ path: 'test-results/shots/menu-phone.png' });
-    await page.locator('.menu-panel').getByRole('link', { name: /^History/ }).tap();
-    await expect(page).toHaveURL('/features#history');
-    await expect(page.getByRole('heading', { name: 'A record of what you did' })).toBeInViewport();
+    await page.locator('.menu-panel').getByRole('link', { name: /^Calendar/ }).tap();
+    await expect(page).toHaveURL('/features#calendar');
+    await expect(page.getByRole('heading', { name: 'Your month at a glance' })).toBeInViewport();
     await expect(page.locator('.menu-panel')).toHaveCount(0);
 
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -103,7 +103,7 @@ test.describe('signed out', () => {
     await expect(page).toHaveURL('/register'); // too short
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'Create account' }).tap();
-    await expect(page.getByLabel('New task')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New task' })).toBeVisible();
     await expect(page).toHaveURL('/');
   });
 
@@ -131,7 +131,7 @@ test('someone logged in can still read the website', async ({ page }) => {
   await page.goto('/home');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Write it down before you forget it');
   await page.getByLabel('Account').getByRole('link', { name: 'Open Daybook' }).tap();
-  await expect(page.getByLabel('New task')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New task' })).toBeVisible();
 });
 
 for (const size of SIZES) {
@@ -141,10 +141,7 @@ for (const size of SIZES) {
     await expect(page).toHaveURL('/');
     const menu = page.getByLabel('Main');
     const open = (name: string) => menu.getByRole('button', { name }).tap();
-    for (const title of ['Pay phone bill', 'Buy groceries']) {
-      await page.getByLabel('New task').fill(title);
-      await page.getByLabel('New task').press('Enter');
-    }
+    for (const title of ['Pay phone bill', 'Buy groceries']) await addTask(page, title);
     await page.getByRole('checkbox', { name: 'Pay phone bill' }).tap();
     await expect(page.getByText('1 of 2 done')).toBeVisible();
     const shot = (name: string) => page.screenshot({ path: `test-results/shots/${name}-${size.width}.png` });
@@ -160,8 +157,10 @@ for (const size of SIZES) {
     await page.getByRole('button', { name: 'Edit Buy groceries' }).tap();
     await checkLayout(page);
     await page.keyboard.press('Escape');
-    await open('Tomorrow');
+    await page.getByRole('button', { name: 'New task' }).tap();
     await checkLayout(page);
+    await shot('new-task');
+    await page.keyboard.press('Escape');
     await open('Habits');
     await page.getByRole('checkbox', { name: 'Night skincare' }).tap();
     await checkLayout(page);
@@ -174,10 +173,10 @@ for (const size of SIZES) {
     await shot('form');
     await page.getByRole('button', { name: 'Cancel' }).tap();
     await page.getByRole('button', { name: 'Habits', exact: true }).first().tap();
-    await open('History');
+    await open('Calendar');
     await checkLayout(page);
-    await shot('history');
-    await page.getByRole('button', { name: 'Settings' }).tap();
+    await shot('calendar');
+    await open('Settings');
     await checkLayout(page);
     await shot('settings');
   });

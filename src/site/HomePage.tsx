@@ -1,4 +1,4 @@
-import { CalendarDays, CloudOff, Download, Flame, PauseCircle, PencilLine, RefreshCw, Undo2 } from 'lucide-react';
+import { CalendarDays, CloudOff, Download, Flame, PencilLine, PiggyBank, RefreshCw, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from '../components/Link';
 import type { Space } from '../domain/tasks';
@@ -15,7 +15,7 @@ import { ThoughtNotes } from './ThoughtNotes';
 const FEATURES = [
   { Icon: CalendarDays, colour: 'teal', title: 'Any date', text: 'Plan today, tomorrow or a day months away.' },
   { Icon: Flame, colour: 'amber', title: 'Streaks', text: 'See how long you’ve kept each habit going.' },
-  { Icon: PauseCircle, colour: 'purple', title: 'Pause a habit', text: 'Going away or unwell? Pause it and keep your streak.' },
+  { Icon: PiggyBank, colour: 'purple', title: 'Daily savings', text: 'Save ₹1 on 1 January, ₹2 the next day, and ₹1 more every day.' },
   { Icon: PencilLine, colour: 'coral', title: 'Daily notes', text: 'Leave a line about the day to read back later.' },
   { Icon: CloudOff, colour: 'purple', title: 'Works offline', text: 'Add and tick things with no connection at all.' },
   { Icon: RefreshCw, colour: 'teal', title: 'Stays in sync', text: 'Your phone and computer show the same lists.' },
@@ -44,7 +44,7 @@ export function HomePage() {
           <Clock className="item clock" />
           <div className="hero-clip">
             <Cat awake={false} />
-            <Clip name="tour" frame="window" label="Daybook on a computer: adding a task, ticking habits and looking at History" />
+            <Clip name="tour" frame="window" label="Daybook on a computer: adding a task, ticking habits and looking at the calendar" />
           </div>
         </div>
       </section>

@@ -1,5 +1,5 @@
 import type { Habit, HabitLog } from '../domain/habits';
-import type { DayNote } from '../domain/history';
+import type { DayNote } from '../domain/calendar';
 import type { Task } from '../domain/tasks';
 import { db } from './db';
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  addDays, daysInMonth, formatShort, formatTime, msUntilNextDay, nextMonday, shiftMonth, startOfWeek, toDateKey,
+  addDays, daysInMonth, formatShort, formatTime, msUntilNextDay, nextMonday, shiftMonth, startOfWeek, toDateKey, dayOfYear, weeksOfMonth,
 } from '../src/domain/dates';
 
 const originalTZ = process.env.TZ;
@@ -56,4 +56,11 @@ it('counts the time left in a day', () => {
 it('formats for display', () => {
   expect(formatShort('2027-01-01')).toBe('Fri 1 Jan');
   expect([formatTime('00:05'), formatTime('12:00'), formatTime('18:00')]).toEqual(['12:05 am', '12:00 pm', '6:00 pm']);
+});
+
+it('numbers the days of a year, and covers a month in whole weeks', () => {
+  expect(['2027-01-01', '2027-07-01', '2027-12-31', '2028-12-31'].map(dayOfYear)).toEqual([1, 182, 365, 366]);
+  const january = weeksOfMonth('2027-01-16');
+  expect([january[0], january.at(-1), january.length]).toEqual(['2026-12-28', '2027-01-31', 35]);
+  expect(weeksOfMonth('2027-02-01')).toHaveLength(28);
 });

@@ -1,6 +1,6 @@
-import { Bell, Check } from 'lucide-react';
+import { Bell, Check, Trash2 } from 'lucide-react';
 import { setTaskDone } from '../data/tasks';
-import { formatShort, formatTime, type DateKey } from '../domain/dates';
+import { formatTime, type DateKey } from '../domain/dates';
 import type { Task } from '../domain/tasks';
 
 type TickProps = {
@@ -9,7 +9,7 @@ type TickProps = {
   /** Replaces the default, which ticks the task today or unticks it. */
   onToggle?: () => void;
 };
-type Props = TickProps & { showDate?: boolean; hideReminder?: boolean; onEdit: (task: Task) => void };
+type Props = TickProps & { onEdit: (task: Task) => void; onDelete: (task: Task) => void };
 
 export function Tick({ task, today, onToggle }: TickProps) {
   const done = task.doneOn !== null;
@@ -27,7 +27,7 @@ export function Tick({ task, today, onToggle }: TickProps) {
   );
 }
 
-export function TaskRow({ task, today, onToggle, showDate, hideReminder, onEdit }: Props) {
+export function TaskRow({ task, today, onToggle, onEdit, onDelete }: Props) {
   return (
     <li className="task" data-done={task.doneOn !== null}>
       <Tick task={task} today={today} onToggle={onToggle} />
@@ -38,12 +38,14 @@ export function TaskRow({ task, today, onToggle, showDate, hideReminder, onEdit 
         onClick={() => onEdit(task)}
       >
         <span className="task-title">{task.title}</span>
-        {showDate ? <small>{formatShort(task.date)}</small> : null}
-        {task.remindAt && !hideReminder ? (
+        {task.remindAt ? (
           <small>
             <Bell size={11} aria-hidden /> {formatTime(task.remindAt)}
           </small>
         ) : null}
+      </button>
+      <button type="button" className="delete" aria-label={`Delete ${task.title}`} onClick={() => onDelete(task)}>
+        <Trash2 size={17} aria-hidden />
       </button>
     </li>
   );

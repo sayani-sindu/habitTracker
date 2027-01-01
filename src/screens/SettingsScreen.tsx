@@ -19,7 +19,6 @@ type Props = {
   sync: Sync;
   today: DateKey;
   notify: (text: string) => void;
-  onBack: () => void;
   onLoggedOut: () => void;
 };
 type Pending = { kind: 'import'; from: DateKey; data: BackupData } | { kind: 'undo'; from: DateKey; data: BackupData };
@@ -33,7 +32,7 @@ function syncDetail({ state, pending, lastSynced }: Sync): string {
   return `Last synced ${formatShort(toDateKey(new Date(lastSynced)))}`;
 }
 
-export function SettingsScreen({ user, sync, today, notify, onBack, onLoggedOut }: Props) {
+export function SettingsScreen({ user, sync, today, notify, onLoggedOut }: Props) {
   const file = useRef<HTMLInputElement>(null);
   const [lastBackup, setLastBackup] = useState(() => localStorage.getItem(LAST_BACKUP));
   const [pending, setPending] = useState<Pending | null>(null);
@@ -95,7 +94,7 @@ export function SettingsScreen({ user, sync, today, notify, onBack, onLoggedOut 
 
   return (
     <>
-      <PageHeader back="Back" title="Settings" detail={user.email} onBack={onBack} />
+      <PageHeader title="Settings" detail={user.email} />
       <main className="content narrow">
         <ul className="settings">
           <li>

@@ -4,7 +4,7 @@ import type { Space } from '../domain/tasks';
 import { db } from './db';
 import { write } from './write';
 
-/** Includes deleted habits, which History still needs for their past ticks. */
+/** Includes deleted habits, which the calendar still needs for their past ticks. */
 export const listHabits = (space: Space) => db.habits.where('space').equals(space).sortBy('createdAt');
 
 export async function listDoneDays(space: Space): Promise<Map<string, Set<DateKey>>> {

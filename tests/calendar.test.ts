@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { historyDays, historyLabel, weekSummary } from '../src/domain/history';
+import { calendarDays, dayLabel, weekSummary } from '../src/domain/calendar';
 import type { Habit, Schedule } from '../src/domain/habits';
 import type { Task } from '../src/domain/tasks';
 
@@ -15,28 +15,40 @@ const habit = (id: string, schedule: Schedule, over: Partial<Habit> = {}): Habit
 });
 const ticks = (map: Record<string, string[]>) => (id: string) => new Set(map[id] ?? []);
 
-it('groups by the day things were done, newest first', () => {
+const show = (tasks: Task[], habits: Habit[], done: Record<string, string[]>, dates: string[]) =>
+  calendarDays(tasks, habits, ticks(done), dates, today).map((d) => [
+    d.date.slice(5), ...d.tasks.map((t) => t.title), ...d.habits.map((h) => `${h.habit.id} ${h.state}`),
+  ]);
+
+it('puts a task on the day it was done, or planned for while open', () => {
   const tasks = [
     task({ title: 'late', date: '2026-12-20', doneOn: '2026-12-31' }),
     task({ title: 'open' }),
+    task({ title: 'later', date: '2027-01-16' }),
     task({ title: 'deleted', doneOn: today, deletedAt: 1 }),
-    task({ title: 'dropped', date: '2026-12-20', droppedOn: today }),
+    task({ title: 'dropped', droppedOn: today }),
   ];
-  const days = historyDays(
-    tasks, [habit('h', { type: 'daily' })], ticks({ h: ['2026-12-31', '2026-12-29'] }),
-    new Map([['2026-12-30', 'Slow day']]), today,
-  );
-  expect(days.map((d) => d.date)).toEqual([today, '2026-12-31', '2026-12-30', '2026-12-29']);
-  expect(days[0]).toMatchObject({ tasks: [], habits: [], note: '' });
-  expect(days[1]!.tasks.map((t) => t.title)).toEqual(['late']);
-  expect(days[2]!.note).toBe('Slow day');
+  expect(show(tasks, [], {}, ['2026-12-20', '2026-12-31', today, '2027-01-16']))
+    .toEqual([['12-20'], ['12-31', 'late'], ['01-01', 'open'], ['01-16', 'later']]);
 });
 
-it('keeps past ticks of a deleted habit, but leaves it out of the summary', () => {
-  const gone = [habit('h', { type: 'daily' }, { deletedAt: 1 })];
-  const done = ticks({ h: ['2026-12-31'] });
-  expect(historyDays([], gone, done, new Map(), today)[1]!.habits).toHaveLength(1);
-  expect(weekSummary([], gone, done, today)).toMatchObject({ kept: 0, due: 0 });
+it('shows habits as done, missed or due', () => {
+  const week = ['2026-12-30', '2026-12-31', today, '2027-01-02'];
+  expect(show([], [habit('h', { type: 'daily' })], { h: ['2026-12-30'] }, week))
+    .toEqual([['12-30', 'h done'], ['12-31', 'h missed'], ['01-01', 'h due'], ['01-02', 'h due']]);
+  // A weekly target has no fixed days.
+  expect(show([], [habit('h', { type: 'weekly', times: 3 })], { h: ['2026-12-30'] }, week))
+    .toEqual([['12-30', 'h done'], ['12-31'], ['01-01', 'h due'], ['01-02']]);
+  expect(show([], [habit('h', { type: 'monthly', day: 2 })], { h: ['2026-12-05'] }, ['2026-12-02', '2027-01-02', '2027-01-03']))
+    .toEqual([['12-02'], ['01-02', 'h due'], ['01-03']]);
+});
+
+it('leaves out paused days, days before a habit began and all but the ticks of a deleted habit', () => {
+  const week = ['2026-11-30', '2026-12-31', today, '2027-01-02'];
+  expect(show([], [habit('h', { type: 'daily' }, { pauses: [{ from: '2026-12-31', to: null }] })], {}, week).flat())
+    .toEqual(['11-30', '12-31', '01-01', '01-02']);
+  expect(show([], [habit('h', { type: 'daily' }, { deletedAt: 1 })], { h: ['2026-12-31'] }, week))
+    .toEqual([['11-30'], ['12-31', 'h done'], ['01-01'], ['01-02']]);
 });
 
 it('counts only this week, Monday to Sunday', () => {
@@ -66,7 +78,7 @@ it('counts a monthly habit in the week it was done, or the week it ran out', () 
 });
 
 it('labels days', () => {
-  expect(historyLabel(today, today)).toBe('Today, Fri 1 Jan');
-  expect(historyLabel('2026-12-31', today)).toBe('Thu 31 Dec');
-  expect(historyLabel('2026-01-02', today)).toBe('Fri 2 Jan 2026');
+  expect(dayLabel(today, today)).toBe('Today, Fri 1 Jan');
+  expect(dayLabel('2026-12-31', today)).toBe('Thu 31 Dec');
+  expect(dayLabel('2026-01-02', today)).toBe('Fri 2 Jan 2026');
 });

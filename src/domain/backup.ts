@@ -1,6 +1,6 @@
 import { parseDateKey, toDateKey, type DateKey } from './dates';
 import type { Habit, HabitLog, Schedule } from './habits';
-import type { DayNote } from './history';
+import type { DayNote } from './calendar';
 import type { Space, Task } from './tasks';
 
 export type BackupData = { tasks: Task[]; habits: Habit[]; habitLogs: HabitLog[]; notes: DayNote[] };

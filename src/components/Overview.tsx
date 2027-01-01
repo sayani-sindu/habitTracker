@@ -1,27 +1,20 @@
-type Count = { done: number; total: number };
+export type Count = { name: string; done: number; total: number; word: string; none: string };
 
-function Tile({ name, count }: { name: string; count: Count }) {
-  return (
-    <>
-      <span className="overview-row">
-        <strong>{name}</strong>
-        <span>{count.total ? `${count.done} of ${count.total} done` : 'None today'}</span>
-      </span>
-      <span className="progress" aria-hidden>
-        <span style={{ width: `${count.total ? (count.done / count.total) * 100 : 0}%` }} />
-      </span>
-    </>
-  );
-}
-
-/** Today at a glance, with tasks and habits counted separately. Habits are ticked in their own tab. */
-export function Overview({ tasks, habits, onHabits }: { tasks: Count; habits: Count | null; onHabits: () => void }) {
+/** Progress at a glance, shown beside the list on a wide screen. Each tab counts only its own things. */
+export function Overview({ counts }: { counts: Count[] }) {
   return (
     <div className="overview">
-      <div><Tile name="Tasks" count={tasks} /></div>
-      {habits ? (
-        <button type="button" onClick={onHabits}><Tile name="Habits" count={habits} /></button>
-      ) : null}
+      {counts.map(({ name, done, total, word, none }) => (
+        <div key={name}>
+          <span className="overview-row">
+            <strong>{name}</strong>
+            <span>{total ? `${done} of ${total} ${word}` : none}</span>
+          </span>
+          <span className="progress" aria-hidden>
+            <span style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

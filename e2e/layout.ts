@@ -18,3 +18,14 @@ export async function checkLayout(page: Page) {
   });
   expect(bad).toEqual([]);
 }
+
+/** Opens the New task panel, types a name and saves it for the day already chosen. */
+export async function addTask(page: Page, title: string) {
+  await page.getByRole('button', { name: 'New task' }).tap();
+  await page.getByLabel('Task', { exact: true }).fill(title);
+  await page.getByLabel('Task', { exact: true }).press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+export const openTab = (page: Page, name: 'Tasks' | 'Habits' | 'Calendar' | 'Settings') =>
+  page.getByLabel('Main').getByRole('button', { name }).tap();

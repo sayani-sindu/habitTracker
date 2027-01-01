@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { exportAll, getSafetyCopy, importAll, undoImport } from '../src/data/backup';
 import { addHabit, listDoneDays, listHabits, setHabitDone } from '../src/data/habits';
 import { saveNote } from '../src/data/notes';
-import { addTask, listTasks } from '../src/data/tasks';
+import { addTasks, listTasks } from '../src/data/tasks';
 import { BackupError, createBackup, describeBackup, readBackup, type Backup, type BackupData } from '../src/domain/backup';
 
 /** What the person sees: an import marks extra records deleted and gives the rest a new time. */
@@ -17,7 +17,7 @@ const visible = (data: BackupData) =>
 const now = new Date('2027-01-01T09:00:00Z');
 
 async function fill() {
-  await addTask({ space: 'work', title: 'Report "Q4" & café', date: '2027-01-02' });
+  await addTasks('work', [{ title: 'Report "Q4" & café', date: '2027-01-02' }]);
   await addHabit('work', {
     name: 'Inbox', colour: 'coral', icon: 'pencil', remindAt: '09:30', schedule: { type: 'weekdays', days: [0, 4] },
   }, '2027-01-01');
@@ -35,7 +35,7 @@ it('brings everything back exactly, replaces later changes and can be undone', a
   expect(backup.data).toEqual(before);
   expect(describeBackup(backup.data)).toBe('1 task, 6 habits and 1 note');
 
-  await addTask({ space: 'work', title: 'Added later', date: '2027-01-03' });
+  await addTasks('work', [{ title: 'Added later', date: '2027-01-03' }]);
   const later = await exportAll();
   await importAll(backup.data);
   expect(visible(await exportAll())).toEqual(visible(before));

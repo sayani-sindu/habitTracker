@@ -1,11 +1,7 @@
 import { expect, test, type Page } from './fixtures';
 import { readFile } from 'node:fs/promises';
-import { checkLayout } from './layout';
+import { addTask as add, checkLayout, openTab } from './layout';
 
-async function add(page: Page, title: string) {
-  await page.getByLabel('New task').fill(title);
-  await page.getByLabel('New task').press('Enter');
-}
 const choose = (page: Page, contents: string) =>
   page.getByLabel('Backup file').setInputFiles({
     name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(contents),
@@ -19,7 +15,7 @@ test('exports, imports after a confirmation, and undoes the import', async ({ pa
   await page.addInitScript(() => { navigator.canShare = () => false; });
   await page.goto('/');
   await add(page, 'Buy groceries');
-  await page.getByRole('button', { name: 'Settings' }).tap();
+  await openTab(page, 'Settings');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: /^Export backup/ }).tap(),
@@ -28,9 +24,9 @@ test('exports, imports after a confirmation, and undoes the import', async ({ pa
   const json = await readFile(await download.path(), 'utf8');
   await expect(page.getByText('Last exported Fri 1 Jan')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Back', exact: true }).tap();
+  await openTab(page, 'Tasks');
   await add(page, 'Added later');
-  await page.getByRole('button', { name: 'Settings' }).tap();
+  await openTab(page, 'Settings');
 
   await choose(page, 'not a backup');
   await expect(page.getByRole('alert')).toHaveText('This file is not a Daybook backup.');
@@ -47,14 +43,14 @@ test('exports, imports after a confirmation, and undoes the import', async ({ pa
   await expect(page.getByText('Backup imported')).toBeVisible();
   await page.screenshot({ path: 'test-results/shots/settings.png' });
   await checkLayout(page);
-  await page.getByRole('button', { name: 'Back', exact: true }).tap();
+  await openTab(page, 'Tasks');
   await expect(page.getByText('Buy groceries')).toBeVisible();
   await expect(page.getByText('Added later')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Settings' }).tap();
+  await openTab(page, 'Settings');
   await page.getByRole('button', { name: /^Undo last import/ }).tap();
   await page.getByRole('button', { name: 'Undo import' }).tap();
-  await page.getByRole('button', { name: 'Back', exact: true }).tap();
+  await openTab(page, 'Tasks');
   await expect(page.getByText('Added later')).toBeVisible();
 });
 
@@ -68,7 +64,7 @@ test('uses the share sheet on a phone, and a cancel is not counted as a backup',
     };
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Settings' }).tap();
+  await openTab(page, 'Settings');
   const button = page.getByRole('button', { name: /^Export backup/ });
   await button.tap();
   await expect(page.getByText('Not exported yet')).toBeVisible();

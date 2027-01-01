@@ -1,11 +1,11 @@
-import { CalendarDays, History, Repeat, Sun } from 'lucide-react';
+import { CalendarDays, ListTodo, Repeat, Settings } from 'lucide-react';
 import { Brand } from './Brand';
 
 const TABS = [
-  { id: 'today', label: 'Today', Icon: Sun },
-  { id: 'tomorrow', label: 'Tomorrow', Icon: CalendarDays },
+  { id: 'tasks', label: 'Tasks', Icon: ListTodo },
   { id: 'habits', label: 'Habits', Icon: Repeat },
-  { id: 'history', label: 'History', Icon: History },
+  { id: 'calendar', label: 'Calendar', Icon: CalendarDays },
+  { id: 'settings', label: 'Settings', Icon: Settings },
 ] as const;
 
 export type Tab = (typeof TABS)[number]['id'];

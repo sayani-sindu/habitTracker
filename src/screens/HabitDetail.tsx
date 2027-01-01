@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MonthGrid } from '../components/MonthGrid';
 import { PageHeader } from '../components/PageHeader';
-import { deleteHabit, pauseHabit, restoreHabit, resumeHabit, setHabitDone } from '../data/habits';
+import { pauseHabit, resumeHabit, setHabitDone } from '../data/habits';
 import { formatMonth, formatShort, shiftMonth, type DateKey } from '../domain/dates';
 import {
   canTick, currentSchedule, currentStreak, dayState, describeSchedule, firstDay, isPausedOn, monthSummary, streakUnit,
@@ -13,12 +13,12 @@ type Props = {
   done: DoneDays;
   today: DateKey;
   back: string;
-  notify: (text: string, undo?: () => void) => void;
+  onDelete: () => void;
   onBack: () => void;
   onEdit: () => void;
 };
 
-export function HabitDetail({ habit, done, today, back, notify, onBack, onEdit }: Props) {
+export function HabitDetail({ habit, done, today, back, onDelete, onBack, onEdit }: Props) {
   const [month, setMonth] = useState(shiftMonth(today, 0));
   const paused = isPausedOn(habit, today);
   const summary = monthSummary(habit, done, month, today);
@@ -75,11 +75,7 @@ export function HabitDetail({ habit, done, today, back, notify, onBack, onEdit }
           <button
             type="button"
             className="danger"
-            onClick={async () => {
-              await deleteHabit(habit.id);
-              notify('Habit deleted', () => void restoreHabit(habit.id));
-              onBack();
-            }}
+            onClick={onDelete}
           >
             Delete
           </button>

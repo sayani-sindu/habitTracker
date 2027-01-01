@@ -2,7 +2,7 @@ import { beforeEach, expect, it } from 'vitest';
 import { db } from '../src/data/db';
 import type { Remote } from '../src/data/remote';
 import { clearDevice, setOwner, syncOnce } from '../src/data/sync';
-import { addTask, editTask, listTasks } from '../src/data/tasks';
+import { addTasks, editTask, listTasks } from '../src/data/tasks';
 import type { Rows, TableName } from '../src/data/write';
 
 /** Behaves like supabase/schema.sql: the newest change wins and every save gets a new rev. */
@@ -42,7 +42,7 @@ beforeEach(async () => {
 });
 
 it('sends changes once, then has nothing waiting', async () => {
-  await addTask({ space: 'work', title: 'A', date: '2027-01-01' });
+  await addTasks('work', [{ title: 'A', date: '2027-01-01' }]);
   expect(await db.outbox.count()).toBe(1);
   await sync();
   expect(await db.outbox.count()).toBe(0);
@@ -51,7 +51,7 @@ it('sends changes once, then has nothing waiting', async () => {
 });
 
 it('restores everything on a new device, over several pages', async () => {
-  for (const title of ['A', 'B', 'C', 'D', 'E']) await addTask({ space: 'work', title, date: '2027-01-01' });
+  for (const title of ['A', 'B', 'C', 'D', 'E']) await addTasks('work', [{ title, date: '2027-01-01' }]);
   await sync();
   await clearDevice();
   await setOwner('me');
@@ -60,7 +60,7 @@ it('restores everything on a new device, over several pages', async () => {
 });
 
 it('keeps the newest edit, whichever device made it', async () => {
-  await addTask({ space: 'work', title: 'A', date: '2027-01-01' });
+  await addTasks('work', [{ title: 'A', date: '2027-01-01' }]);
   await sync();
   const task = await onlyTask();
 
@@ -77,7 +77,7 @@ it('keeps the newest edit, whichever device made it', async () => {
 });
 
 it('keeps an edit made while it was sending', async () => {
-  await addTask({ space: 'work', title: 'A', date: '2027-01-01' });
+  await addTasks('work', [{ title: 'A', date: '2027-01-01' }]);
   const task = await onlyTask();
   remote.onPush = async () => {
     remote.onPush = undefined;
@@ -90,7 +90,7 @@ it('keeps an edit made while it was sending', async () => {
 });
 
 it('keeps changes waiting when the server fails', async () => {
-  await addTask({ space: 'work', title: 'A', date: '2027-01-01' });
+  await addTasks('work', [{ title: 'A', date: '2027-01-01' }]);
   remote.onPush = async () => { throw new Error('down'); };
   await expect(sync()).rejects.toThrow('down');
   expect(await db.outbox.count()).toBe(1);
