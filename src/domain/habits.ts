@@ -29,6 +29,17 @@ export type Habit = {
   deletedAt: number | null;
 };
 
+/** One tick of a habit on one day. The id is `habitId:date`, so a day can only be ticked once. */
+export type HabitLog = {
+  id: string;
+  habitId: string;
+  space: Space;
+  date: DateKey;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt: number | null;
+};
+
 /** The days a habit was ticked. */
 export type DoneDays = ReadonlySet<DateKey>;
 

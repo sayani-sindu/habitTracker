@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { checkLayout } from './layout';
 
 const tab = (page: Page, name: string) => page.getByLabel('Main').getByRole('button', { name }).tap();

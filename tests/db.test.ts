@@ -10,6 +10,7 @@ it('keeps existing tasks and adds sample habits when upgrading from version 1', 
   const { db } = await import('../src/data/db');
   expect((await db.tasks.toArray()).map((t) => t.title)).toEqual(['Keep me']);
   expect(await db.habits.count()).toBe(5);
+  expect(await db.outbox.count()).toBe(6); // all waiting to be sent
 
   const { listDoneDays, listHabits, setHabitDone } = await import('../src/data/habits');
   const habit = (await listHabits('personal'))[0]!;

@@ -1,26 +1,26 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie';
-import { toDateKey, type DateKey } from '../domain/dates';
-import type { Habit } from '../domain/habits';
+import type { BackupData } from '../domain/backup';
+import { toDateKey } from '../domain/dates';
+import type { Habit, HabitLog } from '../domain/habits';
 import type { DayNote } from '../domain/history';
-import type { Space, Task } from '../domain/tasks';
+import type { Task } from '../domain/tasks';
 import { sampleHabits } from './samples';
+import type { TableName } from './write';
 
-/** One tick of a habit on one day. The id is `habitId:date`, so a day can only be ticked once. */
-export type HabitLog = {
-  id: string;
-  habitId: string;
-  space: Space;
-  date: DateKey;
-  createdAt: number;
-  updatedAt: number;
-  deletedAt: number | null;
-};
+/** What was here before the last import, so it can be undone. */
+type SafetyCopy = { id: 'before-import'; savedAt: number; data: BackupData };
+
+/** A record changed here and not yet sent to the server. */
+type OutboxEntry = { key: string; table: TableName; id: string; updatedAt: number };
 
 export const db = new Dexie('daybook') as Dexie & {
   tasks: EntityTable<Task, 'id'>;
   habits: EntityTable<Habit, 'id'>;
   habitLogs: EntityTable<HabitLog, 'id'>;
   notes: EntityTable<DayNote, 'id'>;
+  safetyCopies: EntityTable<SafetyCopy, 'id'>;
+  outbox: EntityTable<OutboxEntry, 'key'>;
+  meta: EntityTable<{ key: string; value: string | number }, 'key'>;
 };
 
 db.version(1).stores({
@@ -40,5 +40,29 @@ db.version(3).stores({
   notes: 'id, space, updatedAt',
 });
 
-// Runs instead of the upgrade when the app is opened for the first time.
-db.on('populate', addSamples);
+db.version(4).stores({
+  safetyCopies: 'id',
+});
+
+/** Queues everything already on the device, so the first login sends it to the server. */
+async function queueAll(tx: Transaction) {
+  for (const table of ['tasks', 'habits', 'habitLogs', 'notes'] as const) {
+    const rows = (await tx.table(table).toArray()) as { id: string; updatedAt: number }[];
+    await tx.table('outbox').bulkPut(
+      rows.map(({ id, updatedAt }) => ({ key: `${table}:${id}`, table, id, updatedAt })),
+    );
+  }
+}
+
+db.version(5)
+  .stores({
+    outbox: 'key, table',
+    meta: 'key',
+  })
+  .upgrade(queueAll);
+
+// Runs instead of the upgrades when the app is opened for the first time.
+db.on('populate', async (tx) => {
+  await addSamples(tx);
+  await queueAll(tx);
+});

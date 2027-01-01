@@ -1,17 +1,19 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { CloudOff } from 'lucide-react';
 import { useState } from 'react';
 import { AddBox } from './components/AddBox';
 import { Header } from './components/Header';
 import { TabBar, type Tab } from './components/TabBar';
 import { Toast, type ToastMessage } from './components/Toast';
+import type { User } from './data/auth';
 import { listDoneDays, listHabits } from './data/habits';
 import { listNotes } from './data/notes';
 import { listTasks } from './data/tasks';
 import { addDays, formatShort, startOfWeek } from './domain/dates';
 import { isDueOn, isPausedOn, type DoneDays } from './domain/habits';
 import { todayTasks, tomorrowTasks, type Task } from './domain/tasks';
-import { useKeyboardInset } from './hooks/useKeyboardInset';
 import { useSpace } from './hooks/useSpace';
+import { useSync } from './hooks/useSync';
 import { useToday } from './hooks/useToday';
 import { EditTaskSheet } from './screens/EditTaskSheet';
 import { HabitDetail } from './screens/HabitDetail';
@@ -19,18 +21,21 @@ import { HabitForm } from './screens/HabitForm';
 import { HabitsScreen } from './screens/HabitsScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { LaterSheet } from './screens/LaterSheet';
+import { SettingsScreen } from './screens/SettingsScreen';
 import { TodayScreen } from './screens/TodayScreen';
 import { TomorrowScreen } from './screens/TomorrowScreen';
 
 type OpenSheet = { kind: 'edit' | 'later'; task: Task } | null;
 /** A full page shown over the tabs. */
-type Page = { kind: 'habit' | 'edit-habit'; id: string } | { kind: 'new-habit' } | null;
+type Page = { kind: 'habit' | 'edit-habit'; id: string } | { kind: 'new-habit' } | { kind: 'settings' } | null;
 
 const TITLES: Record<Tab, string> = { today: 'Today', tomorrow: 'Tomorrow', habits: 'Habits', history: 'History' };
 const NO_DAYS: DoneDays = new Set();
 
-export function App() {
-  useKeyboardInset();
+type Props = { user: User; onLoggedOut: () => void };
+
+export function App({ user, onLoggedOut }: Props) {
+  const sync = useSync(user.id, onLoggedOut);
   const today = useToday();
   const [space, setSpace] = useSpace();
   const [tab, setTab] = useState<Tab>('today');
@@ -45,7 +50,7 @@ export function App() {
     return { space, tasks, habits, days, notes };
   }, [space]);
   // Right after a switch this still holds the other space, so wait for the new one.
-  const data = loaded?.space === space ? loaded : undefined;
+  const data = sync.ready && loaded?.space === space ? loaded : undefined;
 
   const notify = (text: string, undo?: () => void) => setToast({ id: Date.now(), text, undo });
   const tasks = data?.tasks ?? [];
@@ -57,6 +62,21 @@ export function App() {
     return (
       <div className="app">
         <HabitForm space={space} today={today} onClose={() => setPage(null)} />
+      </div>
+    );
+  }
+  if (page?.kind === 'settings') {
+    return (
+      <div className="app">
+        <SettingsScreen
+          user={user}
+          sync={sync}
+          today={today}
+          notify={notify}
+          onBack={() => setPage(null)}
+          onLoggedOut={onLoggedOut}
+        />
+        <Toast message={toast} onClose={() => setToast(null)} />
       </div>
     );
   }
@@ -116,9 +136,21 @@ export function App() {
 
   return (
     <div className="app">
-      <Header title={TITLES[tab]} {...header} space={space} onSpace={setSpace} />
+      <Header
+        title={TITLES[tab]}
+        {...header}
+        space={space}
+        sync={sync.state}
+        onSpace={setSpace}
+        onSettings={() => setPage({ kind: 'settings' })}
+      />
+      {sync.state === 'offline' ? (
+        <p className="offline" role="status"><CloudOff size={16} aria-hidden /> Offline. Changes will sync later.</p>
+      ) : null}
       <main className="content" key={`${space}-${tab}`}>
-        {data === undefined ? null : tab === 'today' ? (
+        {data === undefined ? (
+          sync.ready ? null : <p className="hint">Getting your data…</p>
+        ) : tab === 'today' ? (
           <TodayScreen {...screenProps} onLater={(task) => setSheet({ kind: 'later', task })} />
         ) : tab === 'tomorrow' ? (
           <TomorrowScreen {...screenProps} />

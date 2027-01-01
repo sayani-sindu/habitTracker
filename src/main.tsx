@@ -1,13 +1,16 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
+import { Root } from './Root';
+import { applySpace, savedSpace } from './hooks/useSpace';
 import './styles.css';
 
 // Ask the browser not to clear saved data when the phone runs low on space.
 void navigator.storage?.persist?.();
 
+applySpace(savedSpace()); // so the login uses the last space's colours
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Root />
   </StrictMode>,
 );

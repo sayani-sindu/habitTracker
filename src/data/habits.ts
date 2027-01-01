@@ -2,6 +2,7 @@ import type { DateKey } from '../domain/dates';
 import { changeSchedule, pause, resume, type Habit, type Schedule } from '../domain/habits';
 import type { Space } from '../domain/tasks';
 import { db } from './db';
+import { write } from './write';
 
 /** Includes deleted habits, which History still needs for their past ticks. */
 export const listHabits = (space: Space) => db.habits.where('space').equals(space).sortBy('createdAt');
@@ -20,27 +21,24 @@ export async function listDoneDays(space: Space): Promise<Map<string, Set<DateKe
 export type HabitFields = Pick<Habit, 'name' | 'colour' | 'icon' | 'remindAt'> & { schedule: Schedule };
 
 export async function addHabit(space: Space, { schedule, ...fields }: HabitFields, today: DateKey): Promise<void> {
+  const id = crypto.randomUUID();
   const now = Date.now();
-  await db.habits.add({
+  await write('habits', id, () => ({
     ...fields,
     name: fields.name.trim(),
-    id: crypto.randomUUID(),
+    id,
     space,
     schedules: [{ from: today, schedule }],
     pauses: [],
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
-  });
+  }));
 }
 
-/** Reads the saved habit first, so a change never overwrites a newer one. */
-async function change(id: string, next: (habit: Habit) => Partial<Habit>): Promise<void> {
-  await db.transaction('rw', db.habits, async () => {
-    const habit = await db.habits.get(id);
-    if (habit) await db.habits.put({ ...habit, ...next(habit), updatedAt: Date.now() });
-  });
-}
+/** Works from the saved habit, so a change never overwrites a newer one. */
+const change = (id: string, next: (habit: Habit) => Partial<Habit>) =>
+  write('habits', id, (habit) => (habit ? { ...habit, ...next(habit) } : null));
 
 export const editHabit = (id: string, { schedule, ...fields }: HabitFields, today: DateKey) =>
   change(id, (habit) => ({
@@ -57,10 +55,9 @@ export const restoreHabit = (id: string) => change(id, () => ({ deletedAt: null 
 export async function setHabitDone(habit: Habit, date: DateKey, done: boolean): Promise<void> {
   const id = `${habit.id}:${date}`;
   const now = Date.now();
-  await db.transaction('rw', db.habitLogs, async () => {
-    const existing = await db.habitLogs.get(id);
-    if (!existing && !done) return;
-    await db.habitLogs.put({
+  await write('habitLogs', id, (existing) => {
+    if (!existing && !done) return null;
+    return {
       id,
       habitId: habit.id,
       space: habit.space,
@@ -68,6 +65,6 @@ export async function setHabitDone(habit: Habit, date: DateKey, done: boolean): 
       createdAt: done ? now : existing!.createdAt,
       updatedAt: now,
       deletedAt: done ? null : now,
-    });
+    };
   });
 }

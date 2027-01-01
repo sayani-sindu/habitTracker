@@ -18,5 +18,7 @@ export default defineConfig({
     command: 'npx vite --port 4317 --strictPort',
     url: 'http://localhost:4317',
     reuseExistingServer: false,
+    // Answered by e2e/fakeServer.ts. Tests never reach a real project.
+    env: { VITE_SUPABASE_URL: 'http://supabase.test', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' },
   },
 });

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { checkLayout } from './layout';
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `test-results/shots/${name}.png` });

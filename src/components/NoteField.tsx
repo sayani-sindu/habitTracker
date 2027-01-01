@@ -1,5 +1,5 @@
 import { Pencil } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 type Props = { label: string; saved: string; onSave: (text: string) => void };
 
@@ -7,6 +7,11 @@ type Props = { label: string; saved: string; onSave: (text: string) => void };
 export function NoteField({ label, saved, onSave }: Props) {
   const [text, setText] = useState(saved);
   const ref = useRef<HTMLTextAreaElement>(null);
+
+  // Shows a note changed on another device, unless it is being typed in here.
+  useEffect(() => {
+    if (document.activeElement !== ref.current) setText(saved);
+  }, [saved]);
 
   useLayoutEffect(() => {
     const field = ref.current;
